@@ -175,6 +175,15 @@
     return copy;
   }
 
+  function shuffleMcqItem(q) {
+    const idxs = shuffle([0, 1, 2, 3]);
+    return {
+      ...q,
+      options: idxs.map((i) => q.options[i]),
+      answer: idxs.indexOf(q.answer)
+    };
+  }
+
   function levelLabel(lvl) {
     return lvl === "B" ? "Biết" : lvl === "H" ? "Hiểu" : "Vận dụng";
   }
@@ -450,7 +459,7 @@
     lastAnswerAt = 0;
     session = {
       mode,
-      questions,
+      questions: shuffle(questions).map(shuffleMcqItem),
       index: 0,
       score: 0,
       correctCount: 0,
@@ -481,8 +490,8 @@
     const q = session.questions[session.index];
     if (!q) {
       if (session.mode === "speed") {
-        // Loop shuffled questions if player finishes all 50 in 60s
-        session.questions = shuffle(DATA.mcq.filter((x) => x.grade === state.grade));
+        // Loop shuffled questions with shuffled options
+        session.questions = shuffle(DATA.mcq.filter((x) => x.grade === state.grade)).map(shuffleMcqItem);
         session.index = 0;
         return renderMcqQuestion();
       }
@@ -657,7 +666,7 @@
       alert("Không có câu Đúng/Sai nào cho bài này!");
       return;
     }
-    tfSession = { items: pool, index: 0, score: 0, answers: {}, checked: false };
+    tfSession = { items: shuffle(pool), index: 0, score: 0, answers: {}, checked: false };
     showView("tf");
     renderTfQuestion();
   }
@@ -753,7 +762,7 @@
 
   function startMockExam() {
     cheatWarnings = 0;
-    const gradeMcq = shuffle(DATA.mcq.filter((q) => q.grade === state.grade)).slice(0, 18);
+    const gradeMcq = shuffle(DATA.mcq.filter((q) => q.grade === state.grade)).slice(0, 18).map(shuffleMcqItem);
     const gradeTf = shuffle(DATA.trueFalse.filter((q) => q.grade === state.grade)).slice(0, 4);
     const gradeEssay = shuffle(DATA.essay.filter((q) => q.grade === state.grade)).slice(0, 2);
 
