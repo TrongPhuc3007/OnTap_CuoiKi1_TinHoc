@@ -1540,3 +1540,121 @@ body {
 .leaderboard-card {
   border-top: 4px solid #dc2626;
 }
+
+/* ==================== RICH 3D GAME UI UPGRADE ==================== */
+body {
+  background-image:
+    radial-gradient(rgba(99, 102, 241, 0.08) 1.5px, transparent 1.5px),
+    linear-gradient(155deg, #dbeafe 0%, #eef2ff 45%, #ffe4e6 100%);
+  background-size: 26px 26px, 100% 100%;
+}
+
+.event-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(90deg, #991b1b 0%, #b91c1c 50%, #b45309 100%);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 16px;
+  margin-bottom: 18px;
+  box-shadow: 0 10px 24px -6px rgba(185, 28, 28, 0.38);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+}
+
+.event-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.event-pill {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.3px;
+}
+
+.event-countdown {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* 3D Tactile Buttons */
+.btn-primary {
+  border-bottom: 4px solid #3730a3;
+}
+.btn-primary:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn-success {
+  border-bottom: 4px solid #047857;
+}
+.btn-success:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.option-btn {
+  border-bottom: 4px solid var(--border);
+}
+.option-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  border-bottom-color: var(--primary-dark);
+}
+.option-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+/* Mode cards richer look */
+.mode-card {
+  border-bottom: 4px solid var(--border);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.mode-card.mode-practice { background: linear-gradient(180deg, #eef2ff 0%, #ffffff 42%); }
+.mode-card.mode-exam { background: linear-gradient(180deg, #e0f2fe 0%, #ffffff 42%); }
+.mode-card.mode-speed { background: linear-gradient(180deg, #fef3c7 0%, #ffffff 48%); }
+.mode-card.mode-flashcard { background: linear-gradient(180deg, #d1fae5 0%, #ffffff 42%); }
+.mode-card.mode-survival { background: linear-gradient(180deg, #ffe4e6 0%, #ffffff 42%); }
+
+/* Top 3 Leaderboard medals glow */
+.leaderboard-list .lb-row:nth-child(1) {
+  background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%);
+  border: 1px solid #fcd34d;
+}
+.leaderboard-list .lb-row:nth-child(2) {
+  background: linear-gradient(90deg, #f1f5f9 0%, #ffffff 100%);
+  border: 1px solid #cbd5e1;
+}
+.leaderboard-list .lb-row:nth-child(3) {
+  background: linear-gradient(90deg, #ffedd5 0%, #fff7ed 100%);
+  border: 1px solid #fdba74;
+}
+
+/* Login card festive top accent */
+.login-card {
+  border-top: 5px solid #dc2626;
+  box-shadow: 0 22px 45px -12px rgba(49, 46, 129, 0.22);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}

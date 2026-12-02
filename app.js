@@ -1583,7 +1583,32 @@
     initAuthAndTeacher();
     initAntiCheat();
     initSnowfall();
+    startEventCountdown();
     fetchOnlineLeaderboard();
+  }
+
+  function startEventCountdown() {
+    const el = $("#event-countdown");
+    if (!el) return;
+    const EVENT_END_MS = new Date("2026-12-13T23:59:59+07:00").getTime();
+    function tick() {
+      const now = Date.now();
+      if (now < EVENT_START_MS) {
+        const diff = EVENT_START_MS - now;
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        el.textContent = `⏳ Mở giải sau ${h}g ${m}p`;
+      } else if (now <= EVENT_END_MS) {
+        const diff = EVENT_END_MS - now;
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        el.textContent = `🔥 ĐANG DIỄN RA • Còn ${d} ngày ${h}g`;
+      } else {
+        el.textContent = "🏁 Sự kiện đã kết thúc";
+      }
+    }
+    tick();
+    setInterval(tick, 60000);
   }
 
   function initSnowfall() {
