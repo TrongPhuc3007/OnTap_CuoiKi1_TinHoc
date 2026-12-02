@@ -344,6 +344,19 @@
     }
     if ($("#speed-goal-fill")) $("#speed-goal-fill").style.width = `${spdPct}%`;
 
+    const txEl = $("#tx10-checklist");
+    if (txEl) {
+      const doneCourse = gradeMcq.length > 0 && masteredCount >= gradeMcq.length;
+      const doneSpeed = spdTotal >= 15000;
+      const both = doneCourse && doneSpeed;
+      txEl.innerHTML = `
+        <div><strong>🎯 Điều kiện nhận cột 10đ TX:</strong></div>
+        <div>${doneCourse ? "✅" : "⏳"} Hoàn thành 100% khóa học (${masteredCount}/${gradeMcq.length} câu)</div>
+        <div>${doneSpeed ? "✅" : "⏳"} Đạt 15.000 điểm Đấu Trường Tốc Độ (${spdTotal.toLocaleString("vi-VN")}/15.000)</div>
+        ${both ? `<div style="color:#15803d; font-weight:800; margin-top:2px;">🎁 CHÚC MỪNG! Bạn đã đủ điều kiện 1 cột 10đ TX (Tiếp tục đua Top 1 ly nước 70K!)</div>` : ""}
+      `;
+    }
+
     $("#lb-grade-label").textContent = g.name;
     renderCurrentLeaderboard();
     renderGamifyHome(gradeMcq, masteredCount);
