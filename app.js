@@ -203,6 +203,11 @@
     return "🌱 Tân Binh Tin Học";
   }
 
+  function updateTopbarStats() {
+    $("#stat-xp").textContent = `${state.xp} XP`;
+    $("#stat-best-streak").textContent = state.bestStreak;
+  }
+
   // ==================== RENDER HOME ====================
   function renderHome() {
     const g = DATA.grades[state.grade];
@@ -516,6 +521,7 @@
     const earnedXp = session.correctCount * 15 + (acc >= 80 ? 30 : 0);
     state.xp += earnedXp;
     saveState();
+    updateTopbarStats();
 
     const modeLabel = session.mode === "speed" ? "Tốc độ 60s" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập";
     recordResultLog(modeLabel, `${session.score}đ`, acc);
@@ -863,6 +869,7 @@
     const earnedXp = Math.round(objectiveScore * 20);
     state.xp += earnedXp;
     saveState();
+    updateTopbarStats();
     recordResultLog("Thi thử Cuối kì", `${objectiveScore}/8.5đ`, examAcc);
 
     playTone("win");
@@ -992,11 +999,20 @@
       if (tfSession.index + 1 >= tfSession.items.length) {
         const maxPts = tfSession.items.length * 100 || 100;
         const acc = Math.round((tfSession.score / maxPts) * 100);
+        const earnedXp = Math.round(tfSession.score / 2);
+        updateTopbarStats();
         recordResultLog("Đúng/Sai", `${tfSession.score}đ`, acc);
         playTone("win");
         launchConfetti();
-        showView("home");
-        renderHome();
+        showView("result");
+        $("#res-emoji").textContent = acc >= 75 ? "🏆" : "👏";
+        $("#res-title").textContent = "Hoàn thành luyện Đúng / Sai!";
+        $("#res-subtitle").textContent = `Bạn đã hoàn thành ${tfSession.items.length} tình huống Đúng/Sai.`;
+        $("#res-score").textContent = `${tfSession.score}đ`;
+        $("#res-accuracy").textContent = `${acc}%`;
+        $("#res-xp").textContent = `+${earnedXp} XP`;
+        $("#res-speed-save").style.display = "none";
+        $("#res-review-list").innerHTML = "";
       } else {
         tfSession.index++;
         renderTfQuestion();
@@ -1042,9 +1058,11 @@
         state.masteredEssay.push(es.id);
         state.xp += 20;
         saveState();
+        updateTopbarStats();
         playTone("ok");
       }
       renderFlashcard();
+      $("#fc-status").textContent = "✅ Đã thuộc (+20 XP)";
     });
 
     $("#btn-practice-wrong").addEventListener("click", () => {
