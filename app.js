@@ -2,7 +2,7 @@
   const DATA = window.QUIZ_DATA;
   const STORAGE_KEY = "tinHocReview_v1";
   // Thầy/Cô có thể dán link Google Apps Script vào đây nếu muốn tự động đồng bộ cho mọi học sinh
-  const DEFAULT_SHEET_URL = "";
+  const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
 
   const defaultState = {
     grade: "11",

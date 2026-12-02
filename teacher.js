@@ -1,6 +1,6 @@
 (function () {
   const STORAGE_KEY = "tinHocReview_v1";
-  const DEFAULT_SHEET_URL = "";
+  const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
   const $ = (sel) => document.querySelector(sel);
 
   function getSheetUrl() {
