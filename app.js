@@ -324,7 +324,7 @@
       const totals = {};
       rows.forEach((r) => {
         if (String(r.grade) !== String(state.grade)) return;
-        if (r.mode !== "Tốc độ 60s") return;
+        if (!String(r.mode).startsWith("Tốc độ 60s")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
         const key = `${r.name} (${r.className})`;
         totals[key] = (totals[key] || 0) + pts;
@@ -426,7 +426,22 @@
   }
 
   // ==================== MCQ & SPEED RUN ARENA ====================
+  let cheatWarnings = 0;
+  let lastAnswerAt = 0;
+
+  function showCheatToast(msg) {
+    const old = document.querySelector(".cheat-toast");
+    if (old) old.remove();
+    const el = document.createElement("div");
+    el.className = "cheat-toast";
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+
   function startMcqSession(mode, questions) {
+    cheatWarnings = 0;
+    lastAnswerAt = 0;
     session = {
       mode,
       questions,
@@ -512,6 +527,9 @@
 
   function handleMcqAnswer(chosenIdx) {
     if (session.answered) return;
+    const now = Date.now();
+    if (now - lastAnswerAt < 350) return; // Chống auto-clicker / spam
+    lastAnswerAt = now;
     session.answered = true;
 
     const q = session.questions[session.index];
@@ -588,7 +606,8 @@
     saveState();
     updateTopbarStats();
 
-    const modeLabel = session.mode === "speed" ? "Tốc độ 60s" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập";
+    const modeLabel = (session.mode === "speed" ? "Tốc độ 60s" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập") +
+      (cheatWarnings > 0 ? ` (⚠️ Rời tab ${cheatWarnings} lần)` : "");
     recordResultLog(modeLabel, `${session.score}đ`, acc);
 
     if (acc >= 75 || session.mode === "speed") {
@@ -722,6 +741,7 @@
   }
 
   function startMockExam() {
+    cheatWarnings = 0;
     const gradeMcq = shuffle(DATA.mcq.filter((q) => q.grade === state.grade)).slice(0, 18);
     const gradeTf = shuffle(DATA.trueFalse.filter((q) => q.grade === state.grade)).slice(0, 4);
     const gradeEssay = shuffle(DATA.essay.filter((q) => q.grade === state.grade)).slice(0, 2);
@@ -934,7 +954,7 @@
     state.xp += earnedXp;
     saveState();
     updateTopbarStats();
-    recordResultLog("Thi thử Cuối kì", `${objectiveScore}/8.5đ`, examAcc);
+    recordResultLog("Thi thử Cuối kì" + (cheatWarnings > 0 ? ` (⚠️ Rời tab ${cheatWarnings} lần)` : ""), `${objectiveScore}/8.5đ`, examAcc);
 
     playTone("win");
     launchConfetti();
@@ -1175,7 +1195,50 @@
     $("#btn-refresh-lb")?.addEventListener("click", fetchOnlineLeaderboard);
 
     initAuthAndTeacher();
+    initAntiCheat();
     fetchOnlineLeaderboard();
+  }
+
+  function initAntiCheat() {
+    const inActiveTest = () =>
+      $("#view-quiz").classList.contains("active") ||
+      $("#view-tf").classList.contains("active") ||
+      $("#view-exam").classList.contains("active");
+
+    document.addEventListener("contextmenu", (e) => {
+      if (inActiveTest()) {
+        e.preventDefault();
+        showCheatToast("⚠️ Không được chuột phải khi đang làm bài!");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!inActiveTest()) return;
+      const k = e.key.toLowerCase();
+      if (
+        e.key === "F12" ||
+        (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(k)) ||
+        (e.ctrlKey && ["u", "c"].includes(k))
+      ) {
+        e.preventDefault();
+        showCheatToast("⚠️ Chức năng copy / kiểm tra mã nguồn bị khóa khi đang làm bài!");
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden || !inActiveTest()) return;
+      cheatWarnings++;
+      if ($("#view-quiz").classList.contains("active") && session.mode === "speed") {
+        if (cheatWarnings >= 2) {
+          showCheatToast("🚫 Phát hiện rời tab nhiều lần — Lượt Đấu Trường Tốc Độ đã tự động kết thúc!");
+          finishMcqSession();
+        } else {
+          showCheatToast("⚠️ Cảnh báo (1/2): Không chuyển tab khi đang Đấu Trường Tốc Độ!");
+        }
+      } else {
+        showCheatToast(`⚠️ Cảnh báo chống gian lận: Đã ghi nhận rời tab (${cheatWarnings} lần)!`);
+      }
+    });
   }
 
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================

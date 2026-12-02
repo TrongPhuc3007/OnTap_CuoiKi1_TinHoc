@@ -117,7 +117,7 @@
     if (!tbody) return;
     const agg = {};
     state.logs.forEach((l) => {
-      if (l.mode !== "Tốc độ 60s") return;
+      if (!String(l.mode).startsWith("Tốc độ 60s")) return;
       const pts = parseInt(String(l.score).replace(/[^\d]/g, ""), 10) || 0;
       const key = `${l.name}__${l.className}`;
       if (!agg[key]) agg[key] = { name: l.name, className: l.className, count: 0, total: 0 };

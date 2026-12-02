@@ -1189,3 +1189,26 @@ body {
   margin-bottom: 4px;
   color: var(--primary-dark);
 }
+
+/* ANTI-CHEAT: PREVENT TEXT SELECTION ON QUESTIONS */
+.question-card,
+.exam-block {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.cheat-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: #dc2626;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: 0 12px 25px rgba(220, 38, 38, 0.35);
+  animation: fadeIn 0.2s ease;
+}
