@@ -114,12 +114,25 @@
       classes.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
     if (classes.includes(cur)) sel.value = cur;
 
-    const filtered = sel.value === "ALL" ? state.logs : state.logs.filter((l) => l.className === sel.value);
+    const q = ($("#teacher-search-log")?.value || "").trim().toLowerCase();
+    let filtered = sel.value === "ALL" ? state.logs : state.logs.filter((l) => l.className === sel.value);
+    if (q) filtered = filtered.filter((l) => String(l.name).toLowerCase().includes(q));
+
+    const limit = showAllLogs ? filtered.length : 50;
+    const shown = filtered.slice(0, limit);
+    const infoEl = $("#teacher-logs-info");
+    const toggleBtn = $("#btn-toggle-all-logs");
+    if (infoEl) infoEl.textContent = `Đang hiển thị ${shown.length} / ${filtered.length} lượt làm bài (Xuất Excel sẽ xuất toàn bộ).`;
+    if (toggleBtn) {
+      toggleBtn.style.display = filtered.length > 50 ? "inline-flex" : "none";
+      toggleBtn.textContent = showAllLogs ? "Thu gọn (50 lượt)" : `Xem tất cả (${filtered.length} lượt)`;
+    }
+
     const tbody = $("#teacher-logs-body");
-    if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Chưa có dữ liệu làm bài nào trên máy này.</td></tr>`;
+    if (!shown.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Không có dữ liệu phù hợp.</td></tr>`;
     } else {
-      tbody.innerHTML = filtered.map((l) => `
+      tbody.innerHTML = shown.map((l) => `
         <tr>
           <td><strong>${escapeHtml(l.name)}</strong></td>
           <td>${escapeHtml(l.className)}</td>
@@ -297,7 +310,14 @@
     showLogin();
   });
 
+  let showAllLogs = false;
+
   $("#teacher-filter-class").addEventListener("change", renderDashboard);
+  $("#teacher-search-log")?.addEventListener("input", renderDashboard);
+  $("#btn-toggle-all-logs")?.addEventListener("click", () => {
+    showAllLogs = !showAllLogs;
+    renderDashboard();
+  });
   $("#teacher-roster-class").addEventListener("change", renderRoster);
   $("#teacher-roster-sort")?.addEventListener("change", renderRoster);
   $("#btn-export-csv").addEventListener("click", exportCsv);

@@ -1480,3 +1480,17 @@ body {
 .option-btn:hover:not(:disabled) {
   transform: translateX(4px);
 }
+
+/* COMPACT SCROLLABLE LOG TABLE WITH STICKY HEADER */
+.compact-table-wrap {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.compact-table-wrap .score-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
