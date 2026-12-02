@@ -1582,7 +1582,44 @@
 
     initAuthAndTeacher();
     initAntiCheat();
+    initSnowfall();
     fetchOnlineLeaderboard();
+  }
+
+  function initSnowfall() {
+    const canvas = document.getElementById("snow-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let w = (canvas.width = window.innerWidth);
+    let h = (canvas.height = window.innerHeight);
+    window.addEventListener("resize", () => {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    });
+    const flakes = Array.from({ length: 42 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1.5 + Math.random() * 3,
+      vy: 0.5 + Math.random() * 1.1,
+      vx: (Math.random() - 0.5) * 0.5,
+      a: 0.35 + Math.random() * 0.45
+    }));
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      flakes.forEach((f) => {
+        f.y += f.vy;
+        f.x += f.vx;
+        if (f.y > h) { f.y = -6; f.x = Math.random() * w; }
+        if (f.x > w) f.x = 0;
+        if (f.x < 0) f.x = w;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.a})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
   }
 
   function initAntiCheat() {
