@@ -150,16 +150,23 @@
         osc.start(now);
         osc.stop(now + 0.21);
       } else if (type === "win") {
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        // Giai điệu Jingle Bells ngắn mừng chiến thắng!
+        const notes = [
+          [659.25, 0], [659.25, 0.14], [659.25, 0.28],
+          [659.25, 0.50], [659.25, 0.64], [659.25, 0.78],
+          [659.25, 1.00], [783.99, 1.14], [523.25, 1.28], [587.33, 1.42], [659.25, 1.56]
+        ];
+        notes.forEach(([freq, delay]) => {
           const o = audioCtx.createOscillator();
           const g = audioCtx.createGain();
+          o.type = "triangle";
           o.connect(g);
           g.connect(audioCtx.destination);
-          o.frequency.setValueAtTime(freq, now + i * 0.08);
-          g.gain.setValueAtTime(0.12, now + i * 0.08);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
-          o.start(now + i * 0.08);
-          o.stop(now + i * 0.08 + 0.3);
+          o.frequency.setValueAtTime(freq, now + delay);
+          g.gain.setValueAtTime(0.12, now + delay);
+          g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.22);
+          o.start(now + delay);
+          o.stop(now + delay + 0.24);
         });
       }
     } catch {}

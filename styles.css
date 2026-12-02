@@ -1658,3 +1658,77 @@ body {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
 }
+
+/* ==================== SPECIAL CHRISTMAS LIGHTS & FESTIVE DETAILS ==================== */
+.xmas-lights {
+  list-style: none;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  padding: 0 8px;
+  margin: -2px 0 6px;
+  overflow: hidden;
+  pointer-events: none;
+  position: relative;
+  z-index: 3;
+}
+
+.xmas-lights li {
+  position: relative;
+  width: 11px;
+  height: 18px;
+  border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+  background: #ef4444;
+  box-shadow: 0 2px 10px #ef4444;
+  animation: xmasGlow 1.6s infinite alternate;
+}
+
+.xmas-lights li::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 3px;
+  width: 5px;
+  height: 5px;
+  background: #334155;
+  border-radius: 2px;
+}
+
+.xmas-lights li:nth-child(4n + 2) {
+  background: #f59e0b;
+  box-shadow: 0 2px 10px #f59e0b;
+  animation-delay: 0.4s;
+}
+
+.xmas-lights li:nth-child(4n + 3) {
+  background: #10b981;
+  box-shadow: 0 2px 10px #10b981;
+  animation-delay: 0.8s;
+}
+
+.xmas-lights li:nth-child(4n) {
+  background: #38bdf8;
+  box-shadow: 0 2px 10px #38bdf8;
+  animation-delay: 1.2s;
+}
+
+@keyframes xmasGlow {
+  0% { opacity: 0.45; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1.08); }
+}
+
+/* Candy-cane style progress fill on Hero */
+.hero-card .progress-fill {
+  background: repeating-linear-gradient(
+    -45deg,
+    #34d399,
+    #34d399 10px,
+    #fde047 10px,
+    #fde047 20px
+  );
+}
+
+.hero-card::before {
+  content: "🎅 🎄 ❄️ 🦌 ✨";
+  font-size: 1.3rem;
+}
