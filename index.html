@@ -139,6 +139,13 @@
           <p>Lật thẻ Flashcard phần Tự luận có gợi ý đáp án chi tiết và ôn lại các câu từng làm sai.</p>
           <span class="mode-cta" id="wrong-count-label">Mở kho ôn tập →</span>
         </div>
+
+        <div class="mode-card mode-survival" id="card-mode-survival">
+          <div class="mode-icon">❤️</div>
+          <h3>Sinh Tồn (3 Tim)</h3>
+          <p>Không giới hạn thời gian! Có 3 trái tim, trả lời đúng liên tục để lập kỷ lục chuỗi dài nhất.</p>
+          <span class="mode-cta">Thử thách ngay →</span>
+        </div>
       </div>
 
       <div class="section-header-row">
@@ -412,10 +419,21 @@
           <button class="btn btn-primary" id="btn-save-speed">Lưu kỷ lục</button>
         </div>
 
+        <div id="lucky-chest-box" class="lucky-chest-box" style="display:none;">
+          <h4>🎁 Chúc mừng đạt ≥ 80%! Chọn 1 Rương May Mắn:</h4>
+          <div class="chests-row" id="chests-row">
+            <button class="chest-btn" data-ci="0">🎁<span>Rương 1</span></button>
+            <button class="chest-btn" data-ci="1">🎁<span>Rương 2</span></button>
+            <button class="chest-btn" data-ci="2">🎁<span>Rương 3</span></button>
+          </div>
+          <p id="chest-reward-msg" class="muted" style="margin-top:8px; font-weight:700;"></p>
+        </div>
+
         <div id="res-review-list" class="review-list"></div>
 
         <div class="result-actions">
           <button class="btn btn-primary" id="btn-res-retry">🔄 Chơi lại</button>
+          <button class="btn btn-outline" id="btn-share-result">📋 Khoe thành tích</button>
           <button class="btn btn-outline" data-back="home">🏠 Về trang chủ</button>
         </div>
       </div>

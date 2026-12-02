@@ -1339,3 +1339,62 @@ body {
 @media (max-width: 600px) {
   .shop-grid { grid-template-columns: 1fr; }
 }
+
+/* SURVIVAL MODE & LUCKY CHESTS */
+.mode-survival .mode-icon { background: #ffe4e6; }
+
+@media (min-width: 1080px) {
+  .modes-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.lucky-chest-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.lucky-chest-box h4 {
+  color: #b45309;
+  margin-bottom: 10px;
+}
+
+.chests-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.chest-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 2px solid #fcd34d;
+  background: #fff;
+  font-size: 26px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.chest-btn span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.chest-btn:hover:not(:disabled) {
+  transform: translateY(-3px);
+  background: #fef3c7;
+}
+
+.chest-btn.opened {
+  background: var(--success-soft);
+  border-color: var(--success);
+}

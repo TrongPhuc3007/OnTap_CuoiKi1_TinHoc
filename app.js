@@ -581,6 +581,7 @@
       answered: false,
       usedFifty: false,
       usedFreeze: false,
+      hearts: 3,
       timerId: null,
       timeLeft: 30,
       reviewLog: [],
@@ -589,8 +590,10 @@
 
     showView("quiz");
     updateArenaPowerups();
-    $("#quiz-timer").style.display = mode === "speed" ? "inline-block" : "none";
-    if (mode === "speed") {
+    $("#quiz-timer").style.display = (mode === "speed" || mode === "survival") ? "inline-block" : "none";
+    if (mode === "survival") {
+      $("#quiz-timer").textContent = "❤️❤️❤️";
+    } else if (mode === "speed") {
       $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
       session.timerId = setInterval(() => {
         session.timeLeft--;
@@ -606,7 +609,7 @@
   function renderMcqQuestion() {
     const q = session.questions[session.index];
     if (!q) {
-      if (session.mode === "speed") {
+      if (session.mode === "speed" || session.mode === "survival") {
         // Loop shuffled questions with shuffled options
         session.questions = shuffle(DATA.mcq.filter((x) => x.grade === state.grade)).map(shuffleMcqItem);
         session.index = 0;
@@ -695,6 +698,10 @@
       }
       if (!state.wrongMcq.includes(q.id)) state.wrongMcq.push(q.id);
       if (session.mode === "speed") session.timeLeft = Math.max(0, session.timeLeft - 2);
+      if (session.mode === "survival") {
+        session.hearts = Math.max(0, session.hearts - 1);
+        $("#quiz-timer").textContent = "❤️".repeat(session.hearts) + "🖤".repeat(3 - session.hearts);
+      }
     }
 
     session.reviewLog.push({ q, chosenIdx, isCorrect });
@@ -714,10 +721,12 @@
           renderMcqQuestion();
         }
       }, 650);
+    } else if (session.mode === "survival" && session.hearts <= 0) {
+      setTimeout(finishMcqSession, 800);
     } else {
       $("#btn-next-question").style.display = "inline-flex";
       $("#btn-next-question").textContent =
-        session.index + 1 >= session.questions.length ? "Xem kết quả 🏆" : "Câu tiếp theo →";
+        (session.mode !== "survival" && session.index + 1 >= session.questions.length) ? "Xem kết quả 🏆" : "Câu tiếp theo →";
     }
   }
 
@@ -750,7 +759,7 @@
     saveState();
     updateTopbarStats();
 
-    const modeLabel = (session.mode === "speed" ? "Tốc độ 30s" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập") +
+    const modeLabel = (session.mode === "speed" ? "Tốc độ 30s" : session.mode === "survival" ? "Sinh tồn (3 tim)" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập") +
       (cheatWarnings > 0 ? ` (⚠️ Rời tab ${cheatWarnings} lần)` : "");
     recordResultLog(modeLabel, `${session.score}đ`, acc);
 
@@ -762,8 +771,9 @@
     showView("result");
     $("#res-emoji").textContent = acc >= 80 ? "🏆" : acc >= 50 ? "👏" : "💪";
     $("#res-title").textContent =
-      session.mode === "speed" ? "Hết giờ Đấu Trường Tốc Độ!" : acc >= 80 ? "Tuyệt vời!" : "Hoàn thành lượt ôn tập!";
+      session.mode === "speed" ? "Hết giờ Đấu Trường Tốc Độ!" : session.mode === "survival" ? "Kết thúc Sinh Tồn!" : acc >= 80 ? "Tuyệt vời!" : "Hoàn thành lượt ôn tập!";
     $("#res-subtitle").textContent = `Bạn trả lời đúng ${session.correctCount}/${total} câu.`;
+    setupLuckyChests(acc);
     $("#res-score").textContent = session.score;
     $("#res-accuracy").textContent = `${acc}%`;
     $("#res-xp").textContent = `+${earnedXp} XP`;
@@ -1123,6 +1133,7 @@
         : `${st.toLocaleString("vi-VN")} / 15.000`;
     }
     $("#res-speed-save").style.display = "none";
+    setupLuckyChests(examAcc);
     $("#res-review-list").innerHTML = reviewHtml.join("");
   }
 
@@ -1178,6 +1189,25 @@
     }
   }
 
+  let chestOpened = false;
+
+  function setupLuckyChests(acc) {
+    const box = $("#lucky-chest-box");
+    if (!box) return;
+    if (acc < 80) {
+      box.style.display = "none";
+      return;
+    }
+    chestOpened = false;
+    box.style.display = "block";
+    $("#chest-reward-msg").textContent = "";
+    $$("#chests-row .chest-btn").forEach((b, i) => {
+      b.disabled = false;
+      b.classList.remove("opened");
+      b.innerHTML = `🎁<span>Rương ${i + 1}</span>`;
+    });
+  }
+
   // ==================== WIRE EVENTS ====================
   function init() {
     renderHome();
@@ -1231,6 +1261,10 @@
       startMcqSession("speed", pool);
     });
     $("#card-mode-flashcard").addEventListener("click", openFlashcardView);
+    $("#card-mode-survival")?.addEventListener("click", () => {
+      const pool = shuffle(DATA.mcq.filter((q) => q.grade === state.grade));
+      startMcqSession("survival", pool);
+    });
 
     $("#btn-quit-quiz").addEventListener("click", () => {
       showView("home");
@@ -1267,6 +1301,7 @@
         : `${st.toLocaleString("vi-VN")} / 15.000`;
     }
         $("#res-speed-save").style.display = "none";
+        setupLuckyChests(acc);
         $("#res-review-list").innerHTML = "";
       } else {
         tfSession.index++;
@@ -1357,6 +1392,46 @@
         session.index++;
         renderMcqQuestion();
       }
+    });
+
+    // Lucky Chests
+    $$("#chests-row .chest-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (chestOpened) return;
+        chestOpened = true;
+        const rewards = [
+          { label: "+30 XP", icon: "⭐", fn: () => { state.xp += 30; } },
+          { label: "+60 XP", icon: "💎", fn: () => { state.xp += 60; } },
+          { label: "+1 Thẻ 50/50", icon: "✂️", fn: () => { state.powerups = state.powerups || {}; state.powerups.fifty = (state.powerups.fifty || 0) + 1; } },
+          { label: "+1 Thẻ +5s", icon: "❄️", fn: () => { state.powerups = state.powerups || {}; state.powerups.freeze = (state.powerups.freeze || 0) + 1; } },
+          { label: "+1 Khiên Combo", icon: "🛡️", fn: () => { state.powerups = state.powerups || {}; state.powerups.shield = (state.powerups.shield || 0) + 1; } }
+        ];
+        const r = rewards[Math.floor(Math.random() * rewards.length)];
+        r.fn();
+        saveState();
+        updateTopbarStats();
+        if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
+        btn.classList.add("opened");
+        btn.innerHTML = `${r.icon}<span>${r.label}</span>`;
+        $$("#chests-row .chest-btn").forEach((b) => { b.disabled = true; });
+        $("#chest-reward-msg").textContent = `🎉 Bạn đã trúng phần thưởng: ${r.label}!`;
+        playTone("win");
+      });
+    });
+
+    // Share result card for Zalo
+    $("#btn-share-result")?.addEventListener("click", () => {
+      const who = state.user.name ? `${state.user.name} (${state.user.className})` : "Học sinh";
+      const scoreTxt = $("#res-score").textContent;
+      const accTxt = $("#res-accuracy").textContent;
+      const msg =
+        `⚡ ĐẤU TRƯỜNG TIN HỌC - THPT MẠC ĐĨNH CHI\n` +
+        `👤 ${who}\n` +
+        `🎯 Kết quả: ${scoreTxt} (Chính xác ${accTxt})\n` +
+        `⭐ Tổng XP: ${state.xp.toLocaleString("vi-VN")} XP | ⚡ Tốc Độ: ${(state.speedTotal || 0).toLocaleString("vi-VN")}đ\n` +
+        `🔗 Thi đua tại: https://trongphuc3007.github.io/OnTap_CuoiKi1_TinHoc/`;
+      navigator.clipboard?.writeText(msg);
+      alert("✅ Đã copy thẻ thành tích! Bạn có thể dán vào nhóm Zalo lớp để khoe ngay.");
     });
 
     $("#btn-refresh-lb")?.addEventListener("click", fetchOnlineLeaderboard);
