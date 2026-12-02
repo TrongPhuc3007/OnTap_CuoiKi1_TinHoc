@@ -370,21 +370,37 @@
         </div>
 
         <form id="form-student-login" class="login-form">
-          <div class="form-group">
-            <label for="inp-student-name">Họ và tên học sinh *</label>
-            <input type="text" id="inp-student-name" placeholder="Ví dụ: Nguyễn Văn An" required maxlength="40" />
-          </div>
           <div class="form-row-2">
             <div class="form-group">
-              <label for="inp-student-class">Lớp *</label>
-              <input type="text" id="inp-student-class" placeholder="Ví dụ: 11A1 hoặc 10A2" required maxlength="15" />
+              <label for="sel-student-class">Chọn Lớp *</label>
+              <select id="sel-student-class" required>
+                <option value="">-- Chọn lớp --</option>
+              </select>
             </div>
             <div class="form-group">
               <label for="inp-student-grade">Khối môn học</label>
               <select id="inp-student-grade">
-                <option value="11">Tin học 11 (CSDL)</option>
                 <option value="10">Tin học 10 (Mạng &amp; Python)</option>
+                <option value="11">Tin học 11 (CSDL)</option>
               </select>
+            </div>
+          </div>
+          <div class="form-group" id="roster-name-group">
+            <label for="sel-student-name">Chọn Họ và tên học sinh *</label>
+            <select id="sel-student-name" required>
+              <option value="">-- Chọn lớp trước --</option>
+            </select>
+          </div>
+          <div id="custom-student-fields" style="display:none;">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="inp-student-class">Nhập tên lớp *</label>
+                <input type="text" id="inp-student-class" placeholder="Ví dụ: 10A01" maxlength="15" />
+              </div>
+              <div class="form-group">
+                <label for="inp-student-name">Nhập Họ và tên *</label>
+                <input type="text" id="inp-student-name" placeholder="Nguyễn Văn An" maxlength="40" />
+              </div>
             </div>
           </div>
           <button type="submit" class="btn btn-primary btn-lg" style="width:100%">🚀 Vào ôn tập ngay</button>
@@ -414,6 +430,16 @@
       </div>
 
       <div class="teacher-grid">
+        <!-- Theo dõi sĩ số lớp -->
+        <div class="setup-card" style="max-width:none; margin:0;">
+          <div class="section-header-row" style="flex-wrap:wrap;">
+            <h3>📋 Theo dõi sĩ số lớp (Đã làm / Chưa làm)</h3>
+            <select id="teacher-roster-class" class="filter-select"></select>
+          </div>
+          <p id="teacher-roster-summary" class="muted" style="margin-bottom:10px;"></p>
+          <div id="teacher-roster-grid" class="roster-status-grid"></div>
+        </div>
+
         <!-- Bảng điểm cục bộ / tổng hợp -->
         <div class="setup-card" style="max-width:none; margin:0;">
           <div class="section-header-row" style="flex-wrap:wrap;">
@@ -500,6 +526,7 @@
     </section>
   </main>
 
+  <script src="students.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

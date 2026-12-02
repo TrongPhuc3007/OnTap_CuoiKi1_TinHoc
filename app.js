@@ -1129,6 +1129,34 @@
     $("#sheet-status-msg").textContent = state.sheetUrl
       ? "✅ Đang bật đồng bộ Google Sheets."
       : "Chưa gắn link Google Sheets (hiện chỉ lưu trên máy này).";
+
+    renderTeacherRoster();
+  }
+
+  function renderTeacherRoster() {
+    const rosters = window.CLASS_ROSTERS || {};
+    const clsSel = $("#teacher-roster-class");
+    if (!clsSel) return;
+    if (!clsSel.options.length) {
+      Object.keys(rosters).forEach((cls) => {
+        const opt = document.createElement("option");
+        opt.value = cls;
+        opt.textContent = `Lớp ${cls} (${rosters[cls].students.length} HS)`;
+        clsSel.appendChild(opt);
+      });
+    }
+    const cls = clsSel.value;
+    const info = rosters[cls];
+    if (!info) return;
+    const doneNames = new Set(state.logs.filter((l) => l.className === cls).map((l) => l.name));
+    const doneCount = info.students.filter((s) => doneNames.has(s)).length;
+    $("#teacher-roster-summary").textContent = `Đã có ${doneCount} / ${info.students.length} học sinh lớp ${cls} hoàn thành ít nhất 1 lượt ôn tập trên máy này.`;
+    $("#teacher-roster-grid").innerHTML = info.students
+      .map((s, i) => {
+        const isDone = doneNames.has(s);
+        return `<div class="roster-chip ${isDone ? "done" : ""}"><span>${i + 1}. ${escapeHtml(s)}</span><span>${isDone ? "✅" : "⏳"}</span></div>`;
+      })
+      .join("");
   }
 
   function exportLogsCsv() {
@@ -1159,12 +1187,71 @@
   }
 
   function initAuthAndTeacher() {
+    const rosters = window.CLASS_ROSTERS || {};
+    const selClass = $("#sel-student-class");
+    const selName = $("#sel-student-name");
+    const selGrade = $("#inp-student-grade");
+    const customBox = $("#custom-student-fields");
+    const rosterNameGroup = $("#roster-name-group");
+
+    function populateClasses() {
+      selClass.innerHTML = `<option value="">-- Chọn lớp --</option>`;
+      Object.keys(rosters).forEach((cls) => {
+        const opt = document.createElement("option");
+        opt.value = cls;
+        opt.textContent = `${cls} (Tin học ${rosters[cls].grade})`;
+        selClass.appendChild(opt);
+      });
+      const otherOpt = document.createElement("option");
+      otherOpt.value = "OTHER";
+      otherOpt.textContent = "Lớp khác (Tự nhập tên)";
+      selClass.appendChild(otherOpt);
+    }
+
+    function populateNames(cls) {
+      if (cls === "OTHER") {
+        rosterNameGroup.style.display = "none";
+        selName.required = false;
+        customBox.style.display = "block";
+        $("#inp-student-class").required = true;
+        $("#inp-student-name").required = true;
+        return;
+      }
+      rosterNameGroup.style.display = "flex";
+      selName.required = true;
+      customBox.style.display = "none";
+      $("#inp-student-class").required = false;
+      $("#inp-student-name").required = false;
+
+      if (!cls || !rosters[cls]) {
+        selName.innerHTML = `<option value="">-- Chọn lớp trước --</option>`;
+        return;
+      }
+      selGrade.value = rosters[cls].grade;
+      selName.innerHTML = `<option value="">-- Chọn họ và tên (${rosters[cls].students.length} HS) --</option>`;
+      rosters[cls].students.forEach((st, idx) => {
+        const opt = document.createElement("option");
+        opt.value = st;
+        opt.textContent = `${idx + 1}. ${st}`;
+        selName.appendChild(opt);
+      });
+    }
+
+    populateClasses();
+    selClass.addEventListener("change", () => populateNames(selClass.value));
+
     $("#btn-user-menu").addEventListener("click", () => {
-      if (state.user.name) {
+      if (state.user.className && rosters[state.user.className]) {
+        selClass.value = state.user.className;
+        populateNames(state.user.className);
+        selName.value = state.user.name;
+      } else if (state.user.name) {
+        selClass.value = "OTHER";
+        populateNames("OTHER");
         $("#inp-student-name").value = state.user.name;
         $("#inp-student-class").value = state.user.className;
       }
-      $("#inp-student-grade").value = state.grade;
+      selGrade.value = state.grade;
       showView("login");
     });
 
@@ -1194,11 +1281,18 @@
 
     $("#form-student-login").addEventListener("submit", (e) => {
       e.preventDefault();
-      state.user = {
-        name: $("#inp-student-name").value.trim(),
-        className: $("#inp-student-class").value.trim().toUpperCase()
-      };
-      state.grade = $("#inp-student-grade").value;
+      if (selClass.value === "OTHER") {
+        state.user = {
+          name: $("#inp-student-name").value.trim(),
+          className: $("#inp-student-class").value.trim().toUpperCase()
+        };
+      } else {
+        state.user = {
+          name: selName.value,
+          className: selClass.value
+        };
+      }
+      state.grade = selGrade.value;
       saveState();
       showView("home");
       renderHome();
@@ -1226,6 +1320,7 @@
     });
 
     $("#teacher-filter-class").addEventListener("change", renderTeacherDashboard);
+    $("#teacher-roster-class").addEventListener("change", renderTeacherRoster);
     $("#btn-export-csv").addEventListener("click", exportLogsCsv);
     $("#btn-clear-logs").addEventListener("click", () => {
       if (confirm("Xóa toàn bộ nhật ký làm bài trên máy này?")) {
