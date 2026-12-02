@@ -29,6 +29,10 @@
       </div>
 
       <div class="topbar-stats">
+        <button class="stat-pill user-pill" id="btn-user-menu" title="Thông tin học sinh / Đổi tài khoản">
+          <span>👤</span>
+          <span id="stat-user-name">Đăng nhập</span>
+        </button>
         <div class="stat-pill xp-pill" title="Điểm kinh nghiệm tích lũy">
           <span>⭐</span>
           <span id="stat-xp">0 XP</span>
@@ -37,6 +41,7 @@
           <span>🔥</span>
           <span id="stat-best-streak">0</span>
         </div>
+        <button class="icon-btn" id="btn-teacher-nav" title="Quản lý Giáo viên" aria-label="Quản lý Giáo viên">👩‍🏫</button>
         <button class="icon-btn" id="btn-sound" title="Bật/Tắt âm thanh" aria-label="Bật tắt âm thanh">🔊</button>
       </div>
     </div>
@@ -346,6 +351,150 @@
         <div class="result-actions">
           <button class="btn btn-primary" id="btn-res-retry">🔄 Chơi lại</button>
           <button class="btn btn-outline" data-back="home">🏠 Về trang chủ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOGIN ==================== -->
+    <section id="view-login" class="view">
+      <div class="setup-card login-card">
+        <div class="login-header">
+          <span class="brand-icon" style="margin:0 auto 12px;">🎓</span>
+          <h2>Đăng nhập Đấu Trường Tin Học</h2>
+          <p class="muted">Nhập thông tin học sinh để hệ thống lưu điểm và ghi nhận kết quả ôn tập.</p>
+        </div>
+
+        <div class="grade-switcher" id="login-tab-switcher" style="margin: 18px auto; display: flex; width: fit-content;">
+          <button class="grade-pill active" data-ltab="student">👨‍🎓 Học sinh</button>
+          <button class="grade-pill" data-ltab="teacher">👩‍🏫 Giáo viên</button>
+        </div>
+
+        <form id="form-student-login" class="login-form">
+          <div class="form-group">
+            <label for="inp-student-name">Họ và tên học sinh *</label>
+            <input type="text" id="inp-student-name" placeholder="Ví dụ: Nguyễn Văn An" required maxlength="40" />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="inp-student-class">Lớp *</label>
+              <input type="text" id="inp-student-class" placeholder="Ví dụ: 11A1 hoặc 10A2" required maxlength="15" />
+            </div>
+            <div class="form-group">
+              <label for="inp-student-grade">Khối môn học</label>
+              <select id="inp-student-grade">
+                <option value="11">Tin học 11 (CSDL)</option>
+                <option value="10">Tin học 10 (Mạng &amp; Python)</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%">🚀 Vào ôn tập ngay</button>
+        </form>
+
+        <form id="form-teacher-login" class="login-form" style="display:none">
+          <div class="form-group">
+            <label for="inp-teacher-pass">Mật khẩu Giáo viên</label>
+            <input type="password" id="inp-teacher-pass" placeholder="Mặc định: giaovien123" required />
+            <small class="muted">Mật khẩu mặc định lần đầu là <code>giaovien123</code> (có thể đổi bên trong).</small>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%">🔓 Mở Bảng Quản Lý</button>
+        </form>
+
+        <div style="text-align:center; margin-top:14px;">
+          <button class="btn-back" data-back="home" style="margin:0 auto;">← Tiếp tục không cần đăng nhập</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: TEACHER DASHBOARD ==================== -->
+    <section id="view-teacher" class="view">
+      <div class="arena-topbar">
+        <button class="btn-back" data-back="home">← Về trang chủ</button>
+        <h2>👩‍🏫 Bảng Quản Lý Học Sinh</h2>
+        <button class="btn btn-outline btn-sm" id="btn-teacher-logout">Đăng xuất GV</button>
+      </div>
+
+      <div class="teacher-grid">
+        <!-- Bảng điểm cục bộ / tổng hợp -->
+        <div class="setup-card" style="max-width:none; margin:0;">
+          <div class="section-header-row" style="flex-wrap:wrap;">
+            <h3>📊 Nhật ký kết quả làm bài</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="teacher-filter-class" class="filter-select">
+                <option value="ALL">Tất cả lớp</option>
+              </select>
+              <button class="btn btn-success btn-sm" id="btn-export-csv">📥 Xuất Excel (CSV)</button>
+              <button class="btn btn-outline btn-sm" id="btn-clear-logs">🗑️ Xóa nhật ký</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="score-table">
+              <thead>
+                <tr>
+                  <th>Học sinh</th>
+                  <th>Lớp</th>
+                  <th>Khối</th>
+                  <th>Chế độ</th>
+                  <th>Điểm</th>
+                  <th>Đúng</th>
+                  <th>Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-logs-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Đồng bộ Google Sheets -->
+        <div class="setup-card" style="max-width:none; margin:0;">
+          <h3>☁️ Thu điểm Online từ điện thoại học sinh (Google Sheets)</h3>
+          <p class="muted" style="margin-bottom:12px;">
+            Vì web chạy trên GitHub Pages, mỗi học sinh làm trên điện thoại riêng. Để điểm của cả lớp tự động đổ về 1 bảng Google Sheets của thầy/cô:
+          </p>
+          <ol class="sync-steps">
+            <li>Tạo 1 <strong>Google Sheets</strong> mới → vào menu <strong>Tiện ích mở rộng → Apps Script</strong>.</li>
+            <li>Dán đoạn mã bên dưới vào và bấm <strong>Triển khai (Deploy) → Web app</strong> (Ai có quyền truy cập: <strong>Bất kỳ ai / Anyone</strong>).</li>
+            <li>Dán đường link Web App nhận được vào ô bên dưới và lưu lại:</li>
+          </ol>
+
+          <div class="form-group" style="margin-top:12px;">
+            <label for="inp-sheet-url">Google Apps Script Web App URL</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="url" id="inp-sheet-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;" />
+              <button class="btn btn-primary" id="btn-save-sheet-url">💾 Lưu URL</button>
+            </div>
+            <small class="muted" id="sheet-status-msg"></small>
+          </div>
+
+          <details class="script-details">
+            <summary>📋 Xem &amp; Copy mã Google Apps Script</summary>
+            <pre class="code-block" id="apps-script-code">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Thời gian", "Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng"]);
+  }
+  sheet.appendRow([
+    new Date().toLocaleString("vi-VN"),
+    data.name,
+    data.className,
+    "Tin " + data.grade,
+    data.mode,
+    data.score,
+    data.accuracy + "%"
+  ]);
+  return ContentService.createTextOutput("OK");
+}</pre>
+            <button class="btn btn-outline btn-sm" id="btn-copy-script">📋 Copy đoạn mã trên</button>
+          </details>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="inp-new-teacher-pass">Đổi mật khẩu Giáo viên</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="password" id="inp-new-teacher-pass" placeholder="Nhập mật khẩu mới..." style="flex:1; min-width:180px;" />
+              <button class="btn btn-outline" id="btn-change-pass">Đổi mật khẩu</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -1,6 +1,8 @@
 (function () {
   const DATA = window.QUIZ_DATA;
   const STORAGE_KEY = "tinHocReview_v1";
+  // Thầy/Cô có thể dán link Google Apps Script vào đây nếu muốn tự động đồng bộ cho mọi học sinh
+  const DEFAULT_SHEET_URL = "";
 
   const defaultState = {
     grade: "11",
@@ -10,7 +12,12 @@
     masteredMcq: [],
     wrongMcq: [],
     masteredEssay: [],
-    leaderboard: { "11": [], "10": [] }
+    leaderboard: { "11": [], "10": [] },
+    user: { name: "", className: "" },
+    teacherPass: "giaovien123",
+    teacherAuthed: false,
+    sheetUrl: DEFAULT_SHEET_URL,
+    logs: []
   };
 
   let state = loadState();
@@ -206,6 +213,9 @@
     $("#stat-xp").textContent = `${state.xp} XP`;
     $("#stat-best-streak").textContent = state.bestStreak;
     $("#btn-sound").textContent = state.sound ? "🔊" : "🔇";
+    $("#stat-user-name").textContent = state.user.name
+      ? `${state.user.name} (${state.user.className})`
+      : "Đăng nhập";
 
     $("#hero-rank").textContent = getRank(state.xp);
     $("#hero-title").textContent = `Sẵn sàng chinh phục ${g.name}?`;
@@ -491,6 +501,9 @@
     state.xp += earnedXp;
     saveState();
 
+    const modeLabel = session.mode === "speed" ? "Tốc độ 60s" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập";
+    recordResultLog(modeLabel, `${session.score}đ`, acc);
+
     if (acc >= 75 || session.mode === "speed") {
       playTone("win");
       launchConfetti();
@@ -506,6 +519,9 @@
     $("#res-xp").textContent = `+${earnedXp} XP`;
 
     $("#res-speed-save").style.display = session.mode === "speed" ? "flex" : "none";
+    if (session.mode === "speed" && state.user.name) {
+      $("#speed-player-name").value = `${state.user.name} (${state.user.className})`;
+    }
     $("#res-review-list").innerHTML = session.reviewLog
       .map(
         (item, idx) => `
@@ -827,9 +843,11 @@
     });
 
     const objectiveScore = +(mcqScore + tfScore).toFixed(2);
+    const examAcc = Math.round((objectiveScore / 8.5) * 100);
     const earnedXp = Math.round(objectiveScore * 20);
     state.xp += earnedXp;
     saveState();
+    recordResultLog("Thi thử Cuối kì", `${objectiveScore}/8.5đ`, examAcc);
 
     playTone("win");
     launchConfetti();
@@ -1048,6 +1066,202 @@
         renderMcqQuestion();
       }
     });
+
+    initAuthAndTeacher();
+  }
+
+  // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
+  function recordResultLog(mode, score, accuracy) {
+    const entry = {
+      name: state.user.name || "Khách",
+      className: state.user.className || "-",
+      grade: state.grade,
+      mode,
+      score,
+      accuracy,
+      time: new Date().toLocaleString("vi-VN")
+    };
+    state.logs.unshift(entry);
+    state.logs = state.logs.slice(0, 200);
+    saveState();
+
+    const url = state.sheetUrl || DEFAULT_SHEET_URL;
+    if (url) {
+      fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(entry)
+      }).catch(() => {});
+    }
+  }
+
+  function renderTeacherDashboard() {
+    const classes = Array.from(new Set(state.logs.map((l) => l.className).filter(Boolean)));
+    const sel = $("#teacher-filter-class");
+    const currentFilter = sel.value || "ALL";
+    sel.innerHTML = `<option value="ALL">Tất cả lớp (${state.logs.length})</option>` +
+      classes.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    if (classes.includes(currentFilter)) sel.value = currentFilter;
+
+    const filtered = sel.value === "ALL" ? state.logs : state.logs.filter((l) => l.className === sel.value);
+    const tbody = $("#teacher-logs-body");
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Chưa có dữ liệu làm bài nào.</td></tr>`;
+    } else {
+      tbody.innerHTML = filtered
+        .map(
+          (l) => `
+        <tr>
+          <td><strong>${escapeHtml(l.name)}</strong></td>
+          <td>${escapeHtml(l.className)}</td>
+          <td>Tin ${escapeHtml(String(l.grade))}</td>
+          <td>${escapeHtml(l.mode)}</td>
+          <td><strong>${escapeHtml(String(l.score))}</strong></td>
+          <td>${l.accuracy}%</td>
+          <td><small>${escapeHtml(l.time)}</small></td>
+        </tr>`
+        )
+        .join("");
+    }
+
+    $("#inp-sheet-url").value = state.sheetUrl || "";
+    $("#sheet-status-msg").textContent = state.sheetUrl
+      ? "✅ Đang bật đồng bộ Google Sheets."
+      : "Chưa gắn link Google Sheets (hiện chỉ lưu trên máy này).";
+  }
+
+  function exportLogsCsv() {
+    if (!state.logs.length) {
+      alert("Chưa có dữ liệu để xuất!");
+      return;
+    }
+    const header = ["Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng (%)", "Thời gian"];
+    const rows = state.logs.map((l) => [
+      l.name,
+      l.className,
+      `Tin ${l.grade}`,
+      l.mode,
+      l.score,
+      l.accuracy,
+      l.time
+    ]);
+    const csvContent =
+      "\uFEFF" +
+      [header, ...rows]
+        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `KetQua_OnTap_TinHoc_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  function initAuthAndTeacher() {
+    $("#btn-user-menu").addEventListener("click", () => {
+      if (state.user.name) {
+        $("#inp-student-name").value = state.user.name;
+        $("#inp-student-class").value = state.user.className;
+      }
+      $("#inp-student-grade").value = state.grade;
+      showView("login");
+    });
+
+    $("#btn-teacher-nav").addEventListener("click", () => {
+      if (state.teacherAuthed) {
+        showView("teacher");
+        renderTeacherDashboard();
+      } else {
+        showView("login");
+        $$("#login-tab-switcher .grade-pill").forEach((b) =>
+          b.classList.toggle("active", b.dataset.ltab === "teacher")
+        );
+        $("#form-student-login").style.display = "none";
+        $("#form-teacher-login").style.display = "flex";
+      }
+    });
+
+    $$("#login-tab-switcher .grade-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $$("#login-tab-switcher .grade-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isStudent = btn.dataset.ltab === "student";
+        $("#form-student-login").style.display = isStudent ? "flex" : "none";
+        $("#form-teacher-login").style.display = isStudent ? "none" : "flex";
+      });
+    });
+
+    $("#form-student-login").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.user = {
+        name: $("#inp-student-name").value.trim(),
+        className: $("#inp-student-class").value.trim().toUpperCase()
+      };
+      state.grade = $("#inp-student-grade").value;
+      saveState();
+      showView("home");
+      renderHome();
+    });
+
+    $("#form-teacher-login").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pass = $("#inp-teacher-pass").value;
+      if (pass === state.teacherPass) {
+        state.teacherAuthed = true;
+        saveState();
+        $("#inp-teacher-pass").value = "";
+        showView("teacher");
+        renderTeacherDashboard();
+      } else {
+        alert("Sai mật khẩu Giáo viên!");
+      }
+    });
+
+    $("#btn-teacher-logout").addEventListener("click", () => {
+      state.teacherAuthed = false;
+      saveState();
+      showView("home");
+      renderHome();
+    });
+
+    $("#teacher-filter-class").addEventListener("change", renderTeacherDashboard);
+    $("#btn-export-csv").addEventListener("click", exportLogsCsv);
+    $("#btn-clear-logs").addEventListener("click", () => {
+      if (confirm("Xóa toàn bộ nhật ký làm bài trên máy này?")) {
+        state.logs = [];
+        saveState();
+        renderTeacherDashboard();
+      }
+    });
+
+    $("#btn-save-sheet-url").addEventListener("click", () => {
+      state.sheetUrl = $("#inp-sheet-url").value.trim();
+      saveState();
+      renderTeacherDashboard();
+      alert("Đã lưu cấu hình Google Sheets!");
+    });
+
+    $("#btn-copy-script").addEventListener("click", () => {
+      navigator.clipboard?.writeText($("#apps-script-code").textContent);
+      alert("Đã copy mã Google Apps Script!");
+    });
+
+    $("#btn-change-pass").addEventListener("click", () => {
+      const np = $("#inp-new-teacher-pass").value.trim();
+      if (np.length < 4) {
+        alert("Mật khẩu mới cần ít nhất 4 ký tự!");
+        return;
+      }
+      state.teacherPass = np;
+      $("#inp-new-teacher-pass").value = "";
+      saveState();
+      alert("Đã đổi mật khẩu Giáo viên thành công!");
+    });
+
+    if (!state.user.name) {
+      showView("login");
+    }
   }
 
   init();
