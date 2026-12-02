@@ -89,6 +89,7 @@
               <select id="teacher-filter-class" class="filter-select">
                 <option value="ALL">Tất cả lớp</option>
               </select>
+              <button class="btn btn-primary btn-sm" id="btn-sync-now">🔄 Đồng bộ ngay</button>
               <button class="btn btn-success btn-sm" id="btn-export-csv">📥 Xuất Excel (CSV)</button>
               <button class="btn btn-outline btn-sm" id="btn-clear-logs">🗑️ Xóa nhật ký</button>
             </div>
@@ -150,6 +151,25 @@
     data.accuracy + "%"
   ]);
   return ContentService.createTextOutput("OK");
+}
+
+function doGet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  var list = [];
+  for (var i = 1; i < rows.length; i++) {
+    list.push({
+      time: rows[i][0],
+      name: rows[i][1],
+      className: rows[i][2],
+      grade: String(rows[i][3]).replace("Tin ", ""),
+      mode: rows[i][4],
+      score: rows[i][5],
+      accuracy: parseInt(rows[i][6], 10) || 0
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify(list.reverse()))
+    .setMimeType(ContentService.MimeType.JSON);
 }</pre>
             <button class="btn btn-outline btn-sm" id="btn-copy-script">📋 Copy đoạn mã trên</button>
           </details>

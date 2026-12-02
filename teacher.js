@@ -1,6 +1,11 @@
 (function () {
   const STORAGE_KEY = "tinHocReview_v1";
+  const DEFAULT_SHEET_URL = "";
   const $ = (sel) => document.querySelector(sel);
+
+  function getSheetUrl() {
+    return state.sheetUrl || DEFAULT_SHEET_URL;
+  }
 
   function loadState() {
     try {
@@ -36,6 +41,25 @@
     $("#tv-dashboard").classList.add("active");
     $("#btn-teacher-logout").style.display = "inline-flex";
     renderDashboard();
+    fetchCloudLogs();
+  }
+
+  async function fetchCloudLogs() {
+    const url = getSheetUrl();
+    if (!url) return;
+    try {
+      $("#ts-sync").textContent = "⏳ Đang tải...";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        state.logs = data;
+        saveState();
+        renderDashboard();
+      }
+    } catch {
+      $("#ts-sync").textContent = "⚠️ Lỗi tải Sheet";
+    }
   }
 
   function showLogin() {
@@ -52,7 +76,7 @@
     $("#ts-classes").textContent = classKeys.length;
     $("#ts-students").textContent = totalStudents;
     $("#ts-logs").textContent = state.logs.length;
-    $("#ts-sync").textContent = state.sheetUrl ? "✅ Đang bật" : "Chưa bật";
+    $("#ts-sync").textContent = getSheetUrl() ? "✅ Đang bật" : "Chưa bật";
 
     // Filter dropdown
     const classes = Array.from(new Set([...classKeys, ...state.logs.map((l) => l.className).filter(Boolean)]));
@@ -79,8 +103,8 @@
         </tr>`).join("");
     }
 
-    $("#inp-sheet-url").value = state.sheetUrl || "";
-    $("#sheet-status-msg").textContent = state.sheetUrl
+    $("#inp-sheet-url").value = getSheetUrl();
+    $("#sheet-status-msg").textContent = getSheetUrl()
       ? "✅ Đang bật đồng bộ Google Sheets."
       : "Chưa gắn link Google Sheets (hiện chỉ lưu trên máy này).";
 
@@ -162,8 +186,11 @@
     state.sheetUrl = $("#inp-sheet-url").value.trim();
     saveState();
     renderDashboard();
+    fetchCloudLogs();
     alert("Đã lưu cấu hình Google Sheets!");
   });
+
+  $("#btn-sync-now")?.addEventListener("click", fetchCloudLogs);
 
   $("#btn-copy-script").addEventListener("click", () => {
     navigator.clipboard?.writeText($("#apps-script-code").textContent);
