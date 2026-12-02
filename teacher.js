@@ -1,7 +1,35 @@
 (function () {
   const STORAGE_KEY = "tinHocReview_v1";
   const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
+  const EVENT_START_MS = new Date("2026-12-03T00:00:00+07:00").getTime();
   const $ = (sel) => document.querySelector(sel);
+
+  function parseSheetTimeMs(val) {
+    if (!val) return 0;
+    const s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      const t = Date.parse(s);
+      return isNaN(t) ? 0 : t;
+    }
+    const dMatch = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dMatch) {
+      const tMatch = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      const day = parseInt(dMatch[1], 10);
+      const mon = parseInt(dMatch[2], 10) - 1;
+      const yr = parseInt(dMatch[3], 10);
+      const hr = tMatch ? parseInt(tMatch[1], 10) : 0;
+      const mn = tMatch ? parseInt(tMatch[2], 10) : 0;
+      const sc = tMatch && tMatch[3] ? parseInt(tMatch[3], 10) : 0;
+      return new Date(yr, mon, day, hr, mn, sc).getTime();
+    }
+    const fb = Date.parse(s);
+    return isNaN(fb) ? 0 : fb;
+  }
+
+  function isCurrentSeasonRow(timeVal) {
+    if (Date.now() < EVENT_START_MS) return true;
+    return parseSheetTimeMs(timeVal) >= EVENT_START_MS;
+  }
 
   function getSheetUrl() {
     return state.sheetUrl || DEFAULT_SHEET_URL;
@@ -117,6 +145,7 @@
     if (!tbody) return;
     const agg = {};
     state.logs.forEach((l) => {
+      if (!isCurrentSeasonRow(l.time)) return;
       if (!String(l.mode).startsWith("Tốc độ ")) return;
       const pts = parseInt(String(l.score).replace(/[^\d]/g, ""), 10) || 0;
       const key = `${l.name}__${l.className}`;

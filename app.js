@@ -3,6 +3,36 @@
   const STORAGE_KEY = "tinHocReview_v1";
   // Thầy/Cô có thể dán link Google Apps Script vào đây nếu muốn tự động đồng bộ cho mọi học sinh
   const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
+  // Mốc reset tự động cho sự kiện chính thức: 00h00p ngày 03/12/2026 (giờ VN)
+  const EVENT_START_MS = new Date("2026-12-03T00:00:00+07:00").getTime();
+  const EVENT_SEASON = "2026-12-03";
+
+  function parseSheetTimeMs(val) {
+    if (!val) return 0;
+    const s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      const t = Date.parse(s);
+      return isNaN(t) ? 0 : t;
+    }
+    const dMatch = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dMatch) {
+      const tMatch = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      const day = parseInt(dMatch[1], 10);
+      const mon = parseInt(dMatch[2], 10) - 1;
+      const yr = parseInt(dMatch[3], 10);
+      const hr = tMatch ? parseInt(tMatch[1], 10) : 0;
+      const mn = tMatch ? parseInt(tMatch[2], 10) : 0;
+      const sc = tMatch && tMatch[3] ? parseInt(tMatch[3], 10) : 0;
+      return new Date(yr, mon, day, hr, mn, sc).getTime();
+    }
+    const fb = Date.parse(s);
+    return isNaN(fb) ? 0 : fb;
+  }
+
+  function isCurrentSeasonRow(timeVal) {
+    if (Date.now() < EVENT_START_MS) return true; // Trước 00:00 3/12: chạy thử nghiệm
+    return parseSheetTimeMs(timeVal) >= EVENT_START_MS;
+  }
 
   const defaultState = {
     grade: "11",
@@ -15,6 +45,7 @@
     leaderboard: { "11": [], "10": [] },
     classLeaderboard: { "11": [], "10": [] },
     speedTotal: 0,
+    eventSeason: "",
     powerups: { fifty: 0, freeze: 0, shield: 0 },
     daily: { date: "", practice: false, speed: false, claimedPractice: false, claimedSpeed: false },
     user: { name: "", className: "" },
@@ -25,6 +56,14 @@
   };
 
   let state = loadState();
+  if (Date.now() >= EVENT_START_MS && state.eventSeason !== EVENT_SEASON) {
+    state.eventSeason = EVENT_SEASON;
+    state.speedTotal = 0;
+    state.leaderboard = { "11": [], "10": [] };
+    state.classLeaderboard = { "11": [], "10": [] };
+    state.logs = [];
+    saveState();
+  }
 
   // Active session state
   let session = {
@@ -415,6 +454,7 @@
       const totals = {};
       const classTotals = {};
       rows.forEach((r) => {
+        if (!isCurrentSeasonRow(r.time)) return;
         if (String(r.grade) !== String(state.grade)) return;
         if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
