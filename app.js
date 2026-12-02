@@ -219,6 +219,20 @@
     const logoutBtn = $("#btn-student-logout");
     if (logoutBtn) logoutBtn.style.display = state.user.name ? "inline-flex" : "none";
 
+    // Khóa chặt khối lớp theo tài khoản học sinh đã đăng nhập
+    const gradeSwitcher = $("#topbar-grade-switcher");
+    const gradeBadge = $("#topbar-grade-badge");
+    if (state.user.name) {
+      if (gradeSwitcher) gradeSwitcher.style.display = "none";
+      if (gradeBadge) {
+        gradeBadge.style.display = "inline-flex";
+        gradeBadge.textContent = `📘 ${g.name}`;
+      }
+    } else {
+      if (gradeSwitcher) gradeSwitcher.style.display = "inline-flex";
+      if (gradeBadge) gradeBadge.style.display = "none";
+    }
+
     $("#hero-rank").textContent = getRank(state.xp);
     $("#hero-title").textContent = `Sẵn sàng chinh phục ${g.name}?`;
     $("#hero-subtitle").textContent = `${g.subtitle} — 50 câu Trắc nghiệm, 5 tình huống Đúng/Sai & 5 bài Tự luận.`;
@@ -1178,6 +1192,7 @@
         selName.required = false;
         passGroup.style.display = "none";
         passInput.required = false;
+        selGrade.disabled = false;
         customBox.style.display = "block";
         $("#inp-student-class").required = true;
         $("#inp-student-name").required = true;
@@ -1192,10 +1207,12 @@
       $("#inp-student-name").required = false;
 
       if (!cls || !rosters[cls]) {
+        selGrade.disabled = false;
         selName.innerHTML = `<option value="">-- Chọn lớp trước --</option>`;
         return;
       }
       selGrade.value = rosters[cls].grade;
+      selGrade.disabled = true;
       selName.innerHTML = `<option value="">-- Chọn họ và tên (${rosters[cls].students.length} HS) --</option>`;
       rosters[cls].students.forEach((st, idx) => {
         const opt = document.createElement("option");
@@ -1250,6 +1267,7 @@
           className: cls,
           username: stObj.user
         };
+        selGrade.value = rosters[cls].grade;
         $("#inp-student-pass").value = "";
       }
       state.grade = selGrade.value;
@@ -1272,6 +1290,10 @@
 
     if (!state.user.name) {
       showView("login");
+    } else if (state.user.className && rosters[state.user.className]) {
+      state.grade = rosters[state.user.className].grade;
+      saveState();
+      renderHome();
     }
   }
 
