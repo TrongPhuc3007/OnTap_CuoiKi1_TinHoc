@@ -13,6 +13,7 @@
     wrongMcq: [],
     masteredEssay: [],
     leaderboard: { "11": [], "10": [] },
+    speedTotal: 0,
     user: { name: "", className: "" },
     teacherPass: "giaovien123",
     teacherAuthed: false,
@@ -275,29 +276,81 @@
       grid.appendChild(card);
     });
 
-    // Leaderboard
+    // Speed goal & Online Leaderboard
+    const spdTotal = state.speedTotal || 0;
+    const spdPct = Math.min(100, Math.round((spdTotal / 15000) * 100));
+    if ($("#speed-goal-text")) $("#speed-goal-text").textContent = `${spdTotal.toLocaleString("vi-VN")} / 15.000 (${spdPct}%)`;
+    if ($("#speed-goal-fill")) $("#speed-goal-fill").style.width = `${spdPct}%`;
+
     $("#lb-grade-label").textContent = g.name;
-    const lbList = $("#leaderboard-list");
-    const entries = state.leaderboard[state.grade] || [];
-    if (!entries.length) {
-      lbList.innerHTML = `<p class="muted">Chưa có kỷ lục nào. Hãy thử sức ở Đấu Trường Tốc Độ!</p>`;
-    } else {
-      lbList.innerHTML = entries
-        .slice(0, 5)
-        .map(
-          (e, i) => `
-          <div class="lb-row">
-            <span class="lb-rank">${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}</span>
-            <span class="lb-name">${escapeHtml(e.name)}</span>
-            <span class="lb-score">${e.score} điểm (${e.correct} câu)</span>
-          </div>`
-        )
-        .join("");
-    }
+    renderLeaderboardList(state.leaderboard[state.grade] || []);
 
     $$(".grade-pill[data-grade]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.grade === state.grade);
     });
+  }
+
+  function renderLeaderboardList(entries) {
+    const lbList = $("#leaderboard-list");
+    if (!lbList) return;
+    if (!entries.length) {
+      lbList.innerHTML = `<p class="muted">Chưa có thành tích nào. Hãy vào Đấu Trường Tốc Độ để ghi danh!</p>`;
+      return;
+    }
+    lbList.innerHTML = entries
+      .slice(0, 10)
+      .map((e, i) => {
+        const isMe = state.user.name && e.name.startsWith(state.user.name);
+        return `
+        <div class="lb-row" style="${isMe ? "border:1.5px solid var(--primary); background:var(--primary-soft);" : ""}">
+          <span class="lb-rank">${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}</span>
+          <span class="lb-name">${escapeHtml(e.name)}</span>
+          <span class="lb-score">${Number(e.score).toLocaleString("vi-VN")} điểm</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  async function fetchOnlineLeaderboard() {
+    const url = state.sheetUrl || DEFAULT_SHEET_URL;
+    if (!url) return;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return;
+
+      // Aggregate total Speed Run points per student in current grade
+      const totals = {};
+      rows.forEach((r) => {
+        if (String(r.grade) !== String(state.grade)) return;
+        if (r.mode !== "Tốc độ 60s") return;
+        const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
+        const key = `${r.name} (${r.className})`;
+        totals[key] = (totals[key] || 0) + pts;
+      });
+
+      const onlineLb = Object.entries(totals)
+        .map(([name, score]) => ({ name, score }))
+        .sort((a, b) => b.score - a.score);
+
+      if (onlineLb.length) {
+        state.leaderboard[state.grade] = onlineLb.slice(0, 10);
+        if (state.user.name) {
+          const myKey = `${state.user.name} (${state.user.className})`;
+          if (totals[myKey] && totals[myKey] > (state.speedTotal || 0)) {
+            state.speedTotal = totals[myKey];
+            if ($("#speed-goal-text")) {
+              const pct = Math.min(100, Math.round((state.speedTotal / 15000) * 100));
+              $("#speed-goal-text").textContent = `${state.speedTotal.toLocaleString("vi-VN")} / 15.000 (${pct}%)`;
+              $("#speed-goal-fill").style.width = `${pct}%`;
+            }
+          }
+        }
+        saveState();
+        renderLeaderboardList(state.leaderboard[state.grade]);
+      }
+    } catch {}
   }
 
   function escapeHtml(str) {
@@ -520,6 +573,18 @@
     const acc = Math.round((session.correctCount / total) * 100);
     const earnedXp = session.correctCount * 15 + (acc >= 80 ? 30 : 0);
     state.xp += earnedXp;
+    if (session.mode === "speed") {
+      state.speedTotal = (state.speedTotal || 0) + session.score;
+      if (state.user.name) {
+        const lb = state.leaderboard[state.grade] || [];
+        const fullName = `${state.user.name} (${state.user.className})`;
+        const existing = lb.find((x) => x.name === fullName);
+        if (existing) existing.score += session.score;
+        else lb.push({ name: fullName, score: session.score });
+        lb.sort((a, b) => b.score - a.score);
+        state.leaderboard[state.grade] = lb.slice(0, 10);
+      }
+    }
     saveState();
     updateTopbarStats();
 
@@ -539,11 +604,10 @@
     $("#res-score").textContent = session.score;
     $("#res-accuracy").textContent = `${acc}%`;
     $("#res-xp").textContent = `+${earnedXp} XP`;
+    if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
+    if ($("#res-speed-total")) $("#res-speed-total").textContent = `${(state.speedTotal || 0).toLocaleString("vi-VN")} / 15.000`;
 
-    $("#res-speed-save").style.display = session.mode === "speed" ? "flex" : "none";
-    if (session.mode === "speed" && state.user.name) {
-      $("#speed-player-name").value = `${state.user.name} (${state.user.className})`;
-    }
+    $("#res-speed-save").style.display = session.mode === "speed" && !state.user.name ? "flex" : "none";
     $("#res-review-list").innerHTML = session.reviewLog
       .map(
         (item, idx) => `
@@ -882,6 +946,8 @@
     $("#res-score").textContent = `${objectiveScore} / 8.5đ`;
     $("#res-accuracy").textContent = `${Math.round((objectiveScore / 8.5) * 100)}%`;
     $("#res-xp").textContent = `+${earnedXp} XP`;
+    if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
+    if ($("#res-speed-total")) $("#res-speed-total").textContent = `${(state.speedTotal || 0).toLocaleString("vi-VN")} / 15.000`;
     $("#res-speed-save").style.display = "none";
     $("#res-review-list").innerHTML = reviewHtml.join("");
   }
@@ -1011,6 +1077,8 @@
         $("#res-score").textContent = `${tfSession.score}đ`;
         $("#res-accuracy").textContent = `${acc}%`;
         $("#res-xp").textContent = `+${earnedXp} XP`;
+        if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
+        if ($("#res-speed-total")) $("#res-speed-total").textContent = `${(state.speedTotal || 0).toLocaleString("vi-VN")} / 15.000`;
         $("#res-speed-save").style.display = "none";
         $("#res-review-list").innerHTML = "";
       } else {
@@ -1104,7 +1172,10 @@
       }
     });
 
+    $("#btn-refresh-lb")?.addEventListener("click", fetchOnlineLeaderboard);
+
     initAuthAndTeacher();
+    fetchOnlineLeaderboard();
   }
 
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
@@ -1127,6 +1198,7 @@
       fetch(url, {
         method: "POST",
         mode: "no-cors",
+        keepalive: true,
         headers: { "Content-Type": "text/plain" },
         body: JSON.stringify(entry)
       }).catch(() => {});

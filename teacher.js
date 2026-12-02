@@ -109,6 +109,39 @@
       : "Chưa gắn link Google Sheets (hiện chỉ lưu trên máy này).";
 
     renderRoster();
+    renderEventRanking();
+  }
+
+  function renderEventRanking() {
+    const tbody = $("#teacher-event-ranking");
+    if (!tbody) return;
+    const agg = {};
+    state.logs.forEach((l) => {
+      if (l.mode !== "Tốc độ 60s") return;
+      const pts = parseInt(String(l.score).replace(/[^\d]/g, ""), 10) || 0;
+      const key = `${l.name}__${l.className}`;
+      if (!agg[key]) agg[key] = { name: l.name, className: l.className, count: 0, total: 0 };
+      agg[key].count++;
+      agg[key].total += pts;
+    });
+    const list = Object.values(agg).sort((a, b) => b.total - a.total);
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">Chưa có dữ liệu Đấu Trường Tốc Độ.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.slice(0, 30).map((item, idx) => {
+      const reached = item.total >= 15000;
+      const rankBadge = idx === 0 ? "👑 #1" : idx === 1 ? "🥈 #2" : idx === 2 ? "🥉 #3" : `#${idx + 1}`;
+      return `
+        <tr>
+          <td><strong>${rankBadge}</strong></td>
+          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td>${escapeHtml(item.className)}</td>
+          <td>${item.count} lượt</td>
+          <td><strong style="color:var(--primary);">${item.total.toLocaleString("vi-VN")} đ</strong></td>
+          <td>${reached ? "✅ Đạt 10đ TX" : `Còn ${(15000 - item.total).toLocaleString("vi-VN")}đ`}</td>
+        </tr>`;
+    }).join("");
   }
 
   function renderRoster() {

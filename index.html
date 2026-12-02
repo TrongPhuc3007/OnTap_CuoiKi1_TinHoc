@@ -116,8 +116,18 @@
       <div class="lessons-grid" id="lessons-grid"></div>
 
       <div class="leaderboard-card" id="home-leaderboard">
-        <div class="section-header-row">
-          <h2 class="section-title">🏆 Bảng Vàng Tốc Độ (<span id="lb-grade-label">Tin học 11</span>)</h2>
+        <div class="section-header-row" style="flex-wrap:wrap;">
+          <h2 class="section-title" style="margin-bottom:0;">🏆 Bảng Vàng Đấu Trường Tốc Độ (<span id="lb-grade-label">Tin học 11</span>)</h2>
+          <button class="btn btn-outline btn-sm" id="btn-refresh-lb">🔄 Cập nhật BXH</button>
+        </div>
+        <div id="speed-goal-banner" class="speed-goal-banner" style="margin:12px 0;">
+          <div class="hero-progress-label" style="color:var(--text);">
+            <span>⚡ Mục tiêu sự kiện (3/12 – 13/12): <strong>Đạt 15.000 điểm Tốc Độ</strong></span>
+            <span id="speed-goal-text">0 / 15.000</span>
+          </div>
+          <div class="progress-bar" style="background:var(--border); height:9px;">
+            <div class="progress-fill" id="speed-goal-fill" style="width:0%; background:linear-gradient(90deg, #f59e0b, #ef4444);"></div>
+          </div>
         </div>
         <div id="leaderboard-list" class="leaderboard-list"></div>
       </div>
@@ -332,7 +342,7 @@
         <div class="result-stats">
           <div class="res-stat">
             <strong id="res-score">0</strong>
-            <span>Điểm số</span>
+            <span>Điểm lượt này</span>
           </div>
           <div class="res-stat">
             <strong id="res-accuracy">0%</strong>
@@ -342,6 +352,14 @@
             <strong id="res-xp">+0 XP</strong>
             <span>Kinh nghiệm</span>
           </div>
+        </div>
+
+        <div class="total-summary-box" id="res-total-summary">
+          <div class="total-summary-row">
+            <span>⭐ <strong>Tổng thành tích tích lũy:</strong> <span id="res-total-xp">0 XP</span></span>
+            <span>⚡ <strong>Tổng điểm Tốc Độ:</strong> <span id="res-speed-total">0 / 15.000</span></span>
+          </div>
+          <small class="muted" id="res-sync-note">✅ Kết quả đã được tự động ghi nhận lên hệ thống.</small>
         </div>
 
         <div id="res-speed-save" style="display:none" class="speed-save-box">
