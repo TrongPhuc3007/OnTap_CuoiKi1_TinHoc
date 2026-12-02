@@ -165,6 +165,10 @@ function doGet() {
   var rows = sheet.getDataRange().getValues();
   var list = [];
   for (var i = 1; i < rows.length; i++) {
+    var rawAcc = rows[i][6];
+    var acc = (typeof rawAcc === "number" && rawAcc <= 1)
+      ? Math.round(rawAcc * 100)
+      : (parseInt(rawAcc, 10) || 0);
     list.push({
       time: rows[i][0],
       name: rows[i][1],
@@ -172,7 +176,7 @@ function doGet() {
       grade: String(rows[i][3]).replace("Tin ", ""),
       mode: rows[i][4],
       score: rows[i][5],
-      accuracy: parseInt(rows[i][6], 10) || 0
+      accuracy: acc
     });
   }
   return ContentService.createTextOutput(JSON.stringify(list.reverse()))
