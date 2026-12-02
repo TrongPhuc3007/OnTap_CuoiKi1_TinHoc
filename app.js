@@ -54,7 +54,7 @@
     powerups: { fifty: 0, freeze: 0, shield: 0 },
     daily: { date: "", practice: false, speed: false, claimedPractice: false, claimedSpeed: false },
     user: { name: "", className: "" },
-    teacherPass: "giaovien123",
+    teacherPass: "banhbao23032004",
     teacherAuthed: false,
     sheetUrl: DEFAULT_SHEET_URL,
     logs: []
@@ -1949,7 +1949,7 @@
       errEl.style.display = "none";
       if (selClass.value === "ADMIN") {
         const enteredPass = $("#inp-student-pass").value.trim();
-        const ADMIN_HASH = "6a0c5f0b7af7132eccddbc054b69195729cce3d450e420b704386f8f674c0456";
+        const ADMIN_HASH = "be0dab08880aa7f935f580dafafc4652b2019136092ce55f0547b3910af9de8b";
         if (sha256(`MDC2026:ADMIN:${enteredPass}`) !== ADMIN_HASH) {
           errEl.textContent = "❌ Sai mật khẩu ADMIN!";
           errEl.style.display = "block";

@@ -50,12 +50,13 @@
   }
 
   let state = {
-    teacherPass: "giaovien123",
+    teacherPass: "banhbao23032004",
     teacherAuthed: false,
     sheetUrl: "",
     logs: [],
     ...loadState()
   };
+  if (state.teacherPass === "giaovien123") state.teacherPass = "banhbao23032004";
 
   function saveState() {
     try {
