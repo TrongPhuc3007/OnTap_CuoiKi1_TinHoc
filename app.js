@@ -1399,27 +1399,36 @@
       }
     });
 
-    // Lucky Chests
+    // Lucky Chests (tối đa 5 thẻ mỗi loại; nếu đầy thì quy đổi +50 XP)
     $$("#chests-row .chest-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (chestOpened) return;
         chestOpened = true;
+        state.powerups = state.powerups || { fifty: 0, freeze: 0, shield: 0 };
+        const givePu = (k, label) => {
+          if ((state.powerups[k] || 0) >= 5) {
+            state.xp += 50;
+            return `${label} đã đầy (5/5) → Đổi +50 XP`;
+          }
+          state.powerups[k] = (state.powerups[k] || 0) + 1;
+          return label;
+        };
         const rewards = [
-          { label: "+30 XP", icon: "⭐", fn: () => { state.xp += 30; } },
-          { label: "+60 XP", icon: "💎", fn: () => { state.xp += 60; } },
-          { label: "+1 Thẻ 50/50", icon: "✂️", fn: () => { state.powerups = state.powerups || {}; state.powerups.fifty = (state.powerups.fifty || 0) + 1; } },
-          { label: "+1 Thẻ +5s", icon: "❄️", fn: () => { state.powerups = state.powerups || {}; state.powerups.freeze = (state.powerups.freeze || 0) + 1; } },
-          { label: "+1 Khiên Combo", icon: "🛡️", fn: () => { state.powerups = state.powerups || {}; state.powerups.shield = (state.powerups.shield || 0) + 1; } }
+          { label: "+30 XP", icon: "⭐", fn: () => { state.xp += 30; return "+30 XP"; } },
+          { label: "+60 XP", icon: "💎", fn: () => { state.xp += 60; return "+60 XP"; } },
+          { label: "+1 Thẻ 50/50", icon: "✂️", fn: () => givePu("fifty", "+1 Thẻ 50/50") },
+          { label: "+1 Thẻ +5s", icon: "❄️", fn: () => givePu("freeze", "+1 Thẻ +5s") },
+          { label: "+1 Khiên Combo", icon: "🛡️", fn: () => givePu("shield", "+1 Khiên Combo") }
         ];
         const r = rewards[Math.floor(Math.random() * rewards.length)];
-        r.fn();
+        const actualLabel = r.fn();
         saveState();
         updateTopbarStats();
         if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
         btn.classList.add("opened");
-        btn.innerHTML = `${r.icon}<span>${r.label}</span>`;
+        btn.innerHTML = `${r.icon}<span>${actualLabel}</span>`;
         $$("#chests-row .chest-btn").forEach((b) => { b.disabled = true; });
-        $("#chest-reward-msg").textContent = `🎉 Bạn đã trúng phần thưởng: ${r.label}!`;
+        $("#chest-reward-msg").textContent = `🎉 Bạn đã trúng phần thưởng: ${actualLabel}!`;
         playTone("win");
       });
     });
@@ -1451,18 +1460,23 @@
       });
     });
 
-    // Power-up shop
+    // Power-up shop (giới hạn tối đa 5 thẻ mỗi loại)
     const PU_COSTS = { fifty: 180, freeze: 250, shield: 300 };
+    const MAX_PU = 5;
     $$("#powerup-shop .shop-item").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.pu;
         const cost = PU_COSTS[key];
+        if (!state.powerups) state.powerups = { fifty: 0, freeze: 0, shield: 0 };
+        if ((state.powerups[key] || 0) >= MAX_PU) {
+          alert(`Bạn đã có tối đa ${MAX_PU} thẻ loại này! Hãy sử dụng bớt trong Đấu Trường Tốc Độ trước khi mua thêm.`);
+          return;
+        }
         if (state.xp < cost) {
           alert(`Bạn cần ${cost} XP để mua trợ giúp này (hiện có ${state.xp} XP). Hãy làm Luyện tập hoặc Tự luận để kiếm thêm XP nhé!`);
           return;
         }
         state.xp -= cost;
-        if (!state.powerups) state.powerups = { fifty: 0, freeze: 0, shield: 0 };
         state.powerups[key] = (state.powerups[key] || 0) + 1;
         saveState();
         updateTopbarStats();
