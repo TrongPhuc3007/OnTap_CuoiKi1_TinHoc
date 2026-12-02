@@ -1452,7 +1452,7 @@
     });
 
     // Power-up shop
-    const PU_COSTS = { fifty: 60, freeze: 80, shield: 100 };
+    const PU_COSTS = { fifty: 180, freeze: 250, shield: 300 };
     $$("#powerup-shop .shop-item").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.pu;
