@@ -1626,6 +1626,11 @@
         overlay.style.display = "none";
         return;
       }
+      if (state.user.name && state.user.username !== "ADMIN") {
+        state.user = { name: "", className: "", username: "" };
+        clearTimers();
+        saveState();
+      }
       overlay.style.display = "flex";
       const diff = EVENT_START_MS - now;
       const hrs = String(Math.floor(diff / 3600000)).padStart(2, "0");
