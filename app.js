@@ -990,6 +990,9 @@
     $("#btn-tf-check").addEventListener("click", checkTfQuestion);
     $("#btn-tf-next").addEventListener("click", () => {
       if (tfSession.index + 1 >= tfSession.items.length) {
+        const maxPts = tfSession.items.length * 100 || 100;
+        const acc = Math.round((tfSession.score / maxPts) * 100);
+        recordResultLog("Đúng/Sai", `${tfSession.score}đ`, acc);
         playTone("win");
         launchConfetti();
         showView("home");
