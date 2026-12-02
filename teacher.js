@@ -125,12 +125,39 @@
     const cls = clsSel.value;
     const info = rosters[cls];
     if (!info) return;
-    const doneNames = new Set(state.logs.filter((l) => l.className === cls).map((l) => l.name));
-    const doneCount = info.students.filter((s) => doneNames.has(s.name)).length;
-    $("#teacher-roster-summary").textContent = `Đã có ${doneCount} / ${info.students.length} học sinh lớp ${cls} hoàn thành ít nhất 1 lượt ôn tập trên máy này.`;
-    $("#teacher-roster-grid").innerHTML = info.students.map((s, i) => {
-      const ok = doneNames.has(s.name);
-      return `<div class="roster-chip ${ok ? "done" : ""}"><span>${i + 1}. ${escapeHtml(s.name)}</span><span>${ok ? "✅" : "⏳"}</span></div>`;
+
+    const classLogs = state.logs.filter((l) => l.className === cls);
+    const countMap = {};
+    classLogs.forEach((l) => {
+      countMap[l.name] = (countMap[l.name] || 0) + 1;
+    });
+
+    const doneCount = info.students.filter((s) => (countMap[s.name] || 0) > 0).length;
+    $("#teacher-roster-summary").textContent =
+      `Lớp ${cls}: ${doneCount} / ${info.students.length} HS đã làm bài • Tổng cộng ${classLogs.length} lượt làm bài.`;
+
+    let list = info.students.map((s, i) => ({
+      stt: i + 1,
+      name: s.name,
+      attempts: countMap[s.name] || 0
+    }));
+
+    const sortMode = $("#teacher-roster-sort")?.value || "stt";
+    if (sortMode === "most") {
+      list.sort((a, b) => b.attempts - a.attempts || a.stt - b.stt);
+    } else if (sortMode === "zero") {
+      list = list.filter((x) => x.attempts === 0);
+    }
+
+    if (!list.length) {
+      $("#teacher-roster-grid").innerHTML = `<p class="muted">Tuyệt vời! Tất cả học sinh lớp ${cls} đều đã làm bài.</p>`;
+      return;
+    }
+
+    $("#teacher-roster-grid").innerHTML = list.map((x) => {
+      const ok = x.attempts > 0;
+      const badge = ok ? `✅ ${x.attempts} lượt` : `⏳ 0 lượt`;
+      return `<div class="roster-chip ${ok ? "done" : ""}"><span>${x.stt}. ${escapeHtml(x.name)}</span><span style="white-space:nowrap;">${badge}</span></div>`;
     }).join("");
   }
 
@@ -173,6 +200,7 @@
 
   $("#teacher-filter-class").addEventListener("change", renderDashboard);
   $("#teacher-roster-class").addEventListener("change", renderRoster);
+  $("#teacher-roster-sort")?.addEventListener("change", renderRoster);
   $("#btn-export-csv").addEventListener("click", exportCsv);
   $("#btn-clear-logs").addEventListener("click", () => {
     if (confirm("Xóa toàn bộ nhật ký làm bài trên máy này?")) {

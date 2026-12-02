@@ -61,7 +61,7 @@
           <strong id="ts-students">365</strong>
         </div>
         <div class="t-stat-card">
-          <span class="t-stat-label">Lượt làm bài (máy này)</span>
+          <span class="t-stat-label">Tổng lượt làm bài</span>
           <strong id="ts-logs">0</strong>
         </div>
         <div class="t-stat-card">
@@ -74,8 +74,15 @@
         <!-- Theo dõi sĩ số lớp -->
         <div class="setup-card full-width">
           <div class="section-header-row" style="flex-wrap:wrap;">
-            <h3>📋 Theo dõi sĩ số lớp (Đã làm / Chưa làm)</h3>
-            <select id="teacher-roster-class" class="filter-select"></select>
+            <h3>📋 Thống kê sĩ số &amp; Số lượt làm bài</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="teacher-roster-class" class="filter-select"></select>
+              <select id="teacher-roster-sort" class="filter-select">
+                <option value="stt">Sắp xếp: Theo STT</option>
+                <option value="most">Nhiều lượt nhất</option>
+                <option value="zero">Chưa làm bài (0 lượt)</option>
+              </select>
+            </div>
           </div>
           <p id="teacher-roster-summary" class="muted" style="margin-bottom:12px;"></p>
           <div id="teacher-roster-grid" class="roster-status-grid"></div>
