@@ -328,7 +328,7 @@
       const totals = {};
       rows.forEach((r) => {
         if (String(r.grade) !== String(state.grade)) return;
-        if (!String(r.mode).startsWith("Tốc độ 60s")) return;
+        if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
         const key = `${r.name} (${r.className})`;
         totals[key] = (totals[key] || 0) + pts;
@@ -457,7 +457,7 @@
       streak: 0,
       answered: false,
       timerId: null,
-      timeLeft: 60,
+      timeLeft: 30,
       reviewLog: [],
       lastSetup: { mode, questions }
     };
@@ -612,7 +612,7 @@
     saveState();
     updateTopbarStats();
 
-    const modeLabel = (session.mode === "speed" ? "Tốc độ 60s" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập") +
+    const modeLabel = (session.mode === "speed" ? "Tốc độ 30s" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập") +
       (cheatWarnings > 0 ? ` (⚠️ Rời tab ${cheatWarnings} lần)` : "");
     recordResultLog(modeLabel, `${session.score}đ`, acc);
 
