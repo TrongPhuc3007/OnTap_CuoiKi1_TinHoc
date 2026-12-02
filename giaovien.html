@@ -166,24 +166,36 @@
           <details class="script-details">
             <summary>📋 Xem &amp; Copy mã Google Apps Script</summary>
             <pre class="code-block" id="apps-script-code">function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var data = JSON.parse(e.postData.contents);
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Thời gian", "Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng"]);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = JSON.parse(e.postData.contents);
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(["Thời gian", "Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng"]);
+    }
+    sheet.appendRow([
+      new Date().toLocaleString("vi-VN"),
+      data.name,
+      data.className,
+      "Tin " + data.grade,
+      data.mode,
+      data.score,
+      data.accuracy + "%"
+    ]);
+    CacheService.getScriptCache().remove("logs_v1");
+    return ContentService.createTextOutput("OK");
+  } finally {
+    lock.releaseLock();
   }
-  sheet.appendRow([
-    new Date().toLocaleString("vi-VN"),
-    data.name,
-    data.className,
-    "Tin " + data.grade,
-    data.mode,
-    data.score,
-    data.accuracy + "%"
-  ]);
-  return ContentService.createTextOutput("OK");
 }
 
 function doGet() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get("logs_v1");
+  if (cached) {
+    return ContentService.createTextOutput(cached).setMimeType(ContentService.MimeType.JSON);
+  }
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   var rows = sheet.getDataRange().getValues();
   var list = [];
@@ -202,7 +214,9 @@ function doGet() {
       accuracy: acc
     });
   }
-  return ContentService.createTextOutput(JSON.stringify(list.reverse()))
+  var json = JSON.stringify(list.reverse());
+  if (json.length &lt; 95000) cache.put("logs_v1", json, 30);
+  return ContentService.createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
 }</pre>
             <button class="btn btn-outline btn-sm" id="btn-copy-script">📋 Copy đoạn mã trên</button>

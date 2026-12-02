@@ -1279,13 +1279,19 @@
 
     const url = state.sheetUrl || DEFAULT_SHEET_URL;
     if (url) {
-      fetch(url, {
-        method: "POST",
-        mode: "no-cors",
-        keepalive: true,
-        headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify(entry)
-      }).catch(() => {});
+      const sendPost = (retriesLeft) => {
+        fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          keepalive: true,
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(entry)
+        }).catch(() => {
+          if (retriesLeft > 0) setTimeout(() => sendPost(retriesLeft - 1), 2500);
+        });
+      };
+      // Trễ ngẫu nhiên 0-1.8s để tránh nghẽn khi cả 8 lớp nộp bài cùng lúc
+      setTimeout(() => sendPost(2), Math.floor(Math.random() * 1800));
     }
   }
 
