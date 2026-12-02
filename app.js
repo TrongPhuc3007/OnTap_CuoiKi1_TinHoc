@@ -1142,7 +1142,7 @@
       hash[4] = (hash[4] + e) | 0; hash[5] = (hash[5] + f) | 0;
       hash[6] = (hash[6] + g) | 0; hash[7] = (hash[7] + h) | 0;
     }
-    return hash.map((h) => ("00000000" + (h >>> 0).toString(16)).slice(-8)).join("");
+    return hash.slice(0, 8).map((h) => ("00000000" + (h >>> 0).toString(16)).slice(-8)).join("");
   }
 
   function initAuthAndTeacher() {
