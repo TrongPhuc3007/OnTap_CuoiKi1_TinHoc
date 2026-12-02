@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đấu Trường Tin Học - Ôn Tập Cuối Kì 1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="btn-home" title="Về trang chủ">
+        <span class="brand-icon">⚡</span>
+        <span class="brand-text">
+          <strong>Đấu Trường Tin Học</strong>
+          <small>Ôn tập Cuối kì 1</small>
+        </span>
+      </button>
+
+      <div class="grade-switcher" role="tablist" aria-label="Chọn khối lớp">
+        <button class="grade-pill active" data-grade="11">Tin học 11</button>
+        <button class="grade-pill" data-grade="10">Tin học 10</button>
+      </div>
+
+      <div class="topbar-stats">
+        <div class="stat-pill xp-pill" title="Điểm kinh nghiệm tích lũy">
+          <span>⭐</span>
+          <span id="stat-xp">0 XP</span>
+        </div>
+        <div class="stat-pill streak-pill" title="Chuỗi câu đúng cao nhất">
+          <span>🔥</span>
+          <span id="stat-best-streak">0</span>
+        </div>
+        <button class="icon-btn" id="btn-sound" title="Bật/Tắt âm thanh" aria-label="Bật tắt âm thanh">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home" class="view active">
+      <div class="hero-card">
+        <div class="hero-info">
+          <div class="rank-badge" id="hero-rank">🌱 Tân Binh Tin Học</div>
+          <h1 id="hero-title">Sẵn sàng chinh phục Tin học 11?</h1>
+          <p id="hero-subtitle">50 câu Trắc nghiệm, 5 tình huống Đúng/Sai và 5 bài Tự luận bám sát đề cương Cuối kì 1.</p>
+          <div class="hero-progress-wrap">
+            <div class="hero-progress-label">
+              <span>Tiến độ thành thạo</span>
+              <span id="hero-progress-text">0 / 50 câu</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="hero-progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" id="btn-quick-play">
+            <span>🚀</span> Luyện tập nhanh (10 câu)
+          </button>
+          <button class="btn btn-outline" id="btn-reset-progress">
+            <span>🔄</span> Đặt lại tiến độ
+          </button>
+        </div>
+      </div>
+
+      <h2 class="section-title">Chọn chế độ chơi</h2>
+      <div class="modes-grid">
+        <div class="mode-card mode-practice" id="card-mode-practice">
+          <div class="mode-icon">🎯</div>
+          <h3>Chinh Phục Từng Bài</h3>
+          <p>Luyện Trắc nghiệm &amp; Đúng/Sai theo từng bài hoặc lọc theo mức độ Biết / Hiểu / Vận dụng.</p>
+          <span class="mode-cta">Bắt đầu luyện →</span>
+        </div>
+
+        <div class="mode-card mode-exam" id="card-mode-exam">
+          <div class="mode-icon">📝</div>
+          <h3>Thi Thử Cuối Kì</h3>
+          <p>Đề thi chuẩn cấu trúc gồm Trắc nghiệm, Đúng/Sai (chấm điểm 0.1–1.0) và Tự luận có đồng hồ.</p>
+          <span class="mode-cta">Vào phòng thi →</span>
+        </div>
+
+        <div class="mode-card mode-speed" id="card-mode-speed">
+          <div class="mode-icon">⚡</div>
+          <h3>Đấu Trường Tốc Độ</h3>
+          <p>60 giây phản xạ nhanh! Đúng +3s, sai -2s, tích chuỗi combo để lập kỷ lục bảng vàng.</p>
+          <span class="mode-cta">Đua top ngay →</span>
+        </div>
+
+        <div class="mode-card mode-flashcard" id="card-mode-flashcard">
+          <div class="mode-icon">🧠</div>
+          <h3>Tự Luận &amp; Ôn Câu Sai</h3>
+          <p>Lật thẻ Flashcard phần Tự luận có gợi ý đáp án chi tiết và ôn lại các câu từng làm sai.</p>
+          <span class="mode-cta" id="wrong-count-label">Mở kho ôn tập →</span>
+        </div>
+      </div>
+
+      <div class="section-header-row">
+        <h2 class="section-title">Lộ trình theo bài học</h2>
+        <span class="section-hint">Nhấn vào bài để luyện ngay</span>
+      </div>
+      <div class="lessons-grid" id="lessons-grid"></div>
+
+      <div class="leaderboard-card" id="home-leaderboard">
+        <div class="section-header-row">
+          <h2 class="section-title">🏆 Bảng Vàng Tốc Độ (<span id="lb-grade-label">Tin học 11</span>)</h2>
+        </div>
+        <div id="leaderboard-list" class="leaderboard-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PRACTICE SETUP ==================== -->
+    <section id="view-setup" class="view">
+      <button class="btn-back" data-back="home">← Quay lại</button>
+      <div class="setup-card">
+        <h2>🎯 Thiết lập Chinh Phục Từng Bài</h2>
+        <div class="setup-group">
+          <label>Chọn phạm vi bài học:</label>
+          <div class="chip-group" id="setup-lesson-chips"></div>
+        </div>
+        <div class="setup-group">
+          <label>Dạng câu hỏi:</label>
+          <div class="chip-group" id="setup-type-chips">
+            <button class="chip active" data-type="mcq">Trắc nghiệm (A/B/C/D)</button>
+            <button class="chip" data-type="tf">Đúng / Sai (Tình huống)</button>
+          </div>
+        </div>
+        <div class="setup-group" id="setup-level-group">
+          <label>Mức độ (dành cho Trắc nghiệm):</label>
+          <div class="chip-group" id="setup-level-chips">
+            <button class="chip active" data-level="ALL">Tất cả mức độ</button>
+            <button class="chip" data-level="B">Biết</button>
+            <button class="chip" data-level="H">Hiểu</button>
+            <button class="chip" data-level="V">Vận dụng</button>
+          </div>
+        </div>
+        <div class="setup-group" id="setup-count-group">
+          <label>Số lượng câu hỏi:</label>
+          <div class="chip-group" id="setup-count-chips">
+            <button class="chip active" data-count="10">10 câu</button>
+            <button class="chip" data-count="20">20 câu</button>
+            <button class="chip" data-count="999">Tất cả</button>
+          </div>
+        </div>
+        <div class="setup-footer">
+          <button class="btn btn-primary btn-lg" id="btn-start-practice">🚀 Bắt đầu chơi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: QUIZ / SPEED ARENA ==================== -->
+    <section id="view-quiz" class="view">
+      <div class="arena-topbar">
+        <button class="btn-back" id="btn-quit-quiz">✕ Thoát</button>
+        <div class="arena-progress-wrap">
+          <div class="arena-meta">
+            <span id="quiz-progress-text">Câu 1 / 10</span>
+            <span class="combo-badge" id="quiz-combo" style="display:none">🔥 Combo x2</span>
+            <span class="timer-badge" id="quiz-timer" style="display:none">⏱ 60s</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="quiz-progress-fill" style="width: 10%"></div>
+          </div>
+        </div>
+        <div class="arena-score" id="quiz-score-display">0 điểm</div>
+      </div>
+
+      <div class="question-card" id="question-card">
+        <div class="question-badges">
+          <span class="badge badge-lesson" id="q-badge-lesson">Bài 11</span>
+          <span class="badge badge-level" id="q-badge-level">Biết</span>
+        </div>
+        <h3 class="question-text" id="q-text">Nội dung câu hỏi</h3>
+        <pre class="code-block" id="q-code" style="display:none"><code></code></pre>
+        <div class="options-list" id="q-options"></div>
+        <div class="feedback-box" id="q-feedback" style="display:none"></div>
+        <div class="question-actions">
+          <button class="btn btn-primary" id="btn-next-question" style="display:none">Câu tiếp theo →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: TRUE/FALSE ARENA ==================== -->
+    <section id="view-tf" class="view">
+      <div class="arena-topbar">
+        <button class="btn-back" data-back="home">← Thoát</button>
+        <div class="arena-meta">
+          <span id="tf-progress-text">Tình huống 1 / 5</span>
+        </div>
+        <div class="arena-score" id="tf-score-display">0 điểm</div>
+      </div>
+
+      <div class="question-card">
+        <div class="question-badges">
+          <span class="badge badge-lesson" id="tf-badge-lesson">Bài 11</span>
+          <span class="badge badge-level">Đúng / Sai</span>
+        </div>
+        <h3 class="tf-title" id="tf-title">Tiêu đề tình huống</h3>
+        <p class="tf-stem" id="tf-stem"></p>
+
+        <div class="tf-items" id="tf-items"></div>
+
+        <div class="question-actions" style="margin-top: 20px; display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-tf-check">✅ Kiểm tra đáp án</button>
+          <button class="btn btn-outline" id="btn-tf-next" style="display:none">Tình huống tiếp theo →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: MOCK EXAM ==================== -->
+    <section id="view-exam-setup" class="view">
+      <button class="btn-back" data-back="home">← Quay lại</button>
+      <div class="setup-card">
+        <h2>📝 Cấu trúc Đề Thi Thử Cuối Kì 1</h2>
+        <p class="muted">Đề thi được tổng hợp ngẫu nhiên từ ngân hàng câu hỏi của khối lớp đang chọn, chấm điểm theo thang 10 chuẩn cấu trúc mới.</p>
+        <ul class="exam-blueprint">
+          <li><strong>Phần I (4.5 điểm):</strong> 18 câu Trắc nghiệm nhiều lựa chọn (0.25đ/câu).</li>
+          <li><strong>Phần II (4.0 điểm):</strong> 4 câu Đúng/Sai, mỗi câu 4 ý (đúng 1 ý = 0.1đ, 2 ý = 0.25đ, 3 ý = 0.5đ, 4 ý = 1.0đ).</li>
+          <li><strong>Phần III (1.5 điểm):</strong> 2 câu Tự luận (tự trả lời và đối chiếu gợi ý đáp án).</li>
+        </ul>
+        <div class="setup-group">
+          <label>Thời gian làm bài:</label>
+          <div class="chip-group" id="exam-time-chips">
+            <button class="chip" data-mins="15">15 phút (Nhanh)</button>
+            <button class="chip" data-mins="30">30 phút</button>
+            <button class="chip active" data-mins="45">45 phút (Chuẩn)</button>
+          </div>
+        </div>
+        <div class="setup-footer">
+          <button class="btn btn-primary btn-lg" id="btn-start-exam">📝 Bắt đầu làm bài thi</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-exam" class="view">
+      <div class="exam-layout">
+        <div class="exam-main">
+          <div class="arena-topbar">
+            <button class="btn-back" id="btn-quit-exam">✕ Hủy thi</button>
+            <div class="timer-badge" id="exam-timer">⏱ 45:00</div>
+            <button class="btn btn-primary" id="btn-submit-exam">Nộp bài</button>
+          </div>
+          <div id="exam-questions-container"></div>
+        </div>
+        <aside class="exam-sidebar">
+          <h4>Bảng câu hỏi</h4>
+          <div class="palette-section">
+            <small>Phần I: Trắc nghiệm</small>
+            <div class="palette-grid" id="palette-mcq"></div>
+          </div>
+          <div class="palette-section">
+            <small>Phần II: Đúng / Sai</small>
+            <div class="palette-grid" id="palette-tf"></div>
+          </div>
+          <div class="palette-section">
+            <small>Phần III: Tự luận</small>
+            <div class="palette-grid" id="palette-essay"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FLASHCARD & WRONG QUESTIONS ==================== -->
+    <section id="view-flashcard" class="view">
+      <div class="arena-topbar">
+        <button class="btn-back" data-back="home">← Quay lại</button>
+        <div class="grade-switcher" id="fc-tab-switcher">
+          <button class="grade-pill active" data-fctab="essay">Thẻ Tự Luận</button>
+          <button class="grade-pill" data-fctab="wrong">Câu Hay Sai (<span id="fc-wrong-badge">0</span>)</button>
+        </div>
+        <div></div>
+      </div>
+
+      <div id="fc-essay-panel">
+        <div class="fc-controls">
+          <span id="fc-counter">Thẻ 1 / 5</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline btn-sm" id="fc-prev">← Trước</button>
+            <button class="btn btn-outline btn-sm" id="fc-next">Sau →</button>
+          </div>
+        </div>
+        <div class="flashcard" id="flashcard">
+          <div class="flashcard-header">
+            <span class="badge badge-lesson" id="fc-lesson">Bài 11</span>
+            <span class="badge badge-level" id="fc-status">Chưa thuộc</span>
+          </div>
+          <h3 id="fc-title">Tiêu đề</h3>
+          <pre class="fc-prompt" id="fc-prompt"></pre>
+          <textarea class="fc-textarea" id="fc-user-note" placeholder="Nháp câu trả lời của bạn tại đây trước khi lật đáp án..."></textarea>
+          <div class="fc-answer-box" id="fc-answer-box" style="display:none">
+            <h4>💡 Gợi ý đáp án:</h4>
+            <ul id="fc-answers-list"></ul>
+          </div>
+          <div class="fc-actions">
+            <button class="btn btn-primary" id="fc-toggle-answer">👁️ Xem gợi ý đáp án</button>
+            <button class="btn btn-success" id="fc-mark-mastered">✅ Đánh dấu đã thuộc</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="fc-wrong-panel" style="display:none">
+        <div class="setup-card">
+          <div class="section-header-row">
+            <h3>📌 Kho câu hỏi từng làm sai</h3>
+            <button class="btn btn-primary btn-sm" id="btn-practice-wrong">🎯 Ôn lại tất cả câu sai</button>
+          </div>
+          <div id="wrong-list" class="wrong-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: RESULT ==================== -->
+    <section id="view-result" class="view">
+      <div class="result-card">
+        <div class="result-emoji" id="res-emoji">🏆</div>
+        <h2 id="res-title">Hoàn thành xuất sắc!</h2>
+        <p id="res-subtitle" class="muted"></p>
+        <div class="result-stats">
+          <div class="res-stat">
+            <strong id="res-score">0</strong>
+            <span>Điểm số</span>
+          </div>
+          <div class="res-stat">
+            <strong id="res-accuracy">0%</strong>
+            <span>Chính xác</span>
+          </div>
+          <div class="res-stat">
+            <strong id="res-xp">+0 XP</strong>
+            <span>Kinh nghiệm</span>
+          </div>
+        </div>
+
+        <div id="res-speed-save" style="display:none" class="speed-save-box">
+          <input type="text" id="speed-player-name" placeholder="Nhập tên của bạn để lưu Bảng Vàng..." maxlength="24" />
+          <button class="btn btn-primary" id="btn-save-speed">Lưu kỷ lục</button>
+        </div>
+
+        <div id="res-review-list" class="review-list"></div>
+
+        <div class="result-actions">
+          <button class="btn btn-primary" id="btn-res-retry">🔄 Chơi lại</button>
+          <button class="btn btn-outline" data-back="home">🏠 Về trang chủ</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
