@@ -1620,9 +1620,12 @@
     if (!overlay || !cdEl) return;
 
     let adminBypass = state.user.username === "ADMIN";
+    let remoteMaint = false;
+    let remoteMsg = "";
+
     function updateGate() {
       const now = Date.now();
-      if (now >= EVENT_START_MS || adminBypass) {
+      if ((now >= EVENT_START_MS && !remoteMaint) || adminBypass) {
         overlay.style.display = "none";
         return;
       }
@@ -1632,6 +1635,10 @@
         saveState();
       }
       overlay.style.display = "flex";
+      if (remoteMaint) {
+        cdEl.textContent = remoteMsg || "🛠️ Hệ thống đang bảo trì tạm thời!";
+        return;
+      }
       const diff = EVENT_START_MS - now;
       const hrs = String(Math.floor(diff / 3600000)).padStart(2, "0");
       const mins = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
@@ -1639,11 +1646,21 @@
       cdEl.textContent = `⏳ Mở lại sau: ${hrs}:${mins}:${secs}`;
     }
 
+    async function checkRemoteStatus() {
+      try {
+        const res = await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const st = await res.json();
+        remoteMaint = Boolean(st && st.maintenance);
+        remoteMsg = (st && st.message) || "";
+        updateGate();
+      } catch {}
+    }
+
     updateGate();
-    const tid = setInterval(() => {
-      updateGate();
-      if (Date.now() >= EVENT_START_MS) clearInterval(tid);
-    }, 1000);
+    checkRemoteStatus();
+    setInterval(updateGate, 1000);
+    setInterval(checkRemoteStatus, 30000);
 
     document.getElementById("btn-maint-admin")?.addEventListener("click", () => {
       const pass = prompt("Nhập mật khẩu ADMIN để vào quan sát giao diện:");
