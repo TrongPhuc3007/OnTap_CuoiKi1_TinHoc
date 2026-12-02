@@ -276,10 +276,14 @@
       grid.appendChild(card);
     });
 
-    // Speed goal & Online Leaderboard
+    // Speed goal & Online Leaderboard (không giới hạn điểm tối đa để đua Top 1)
     const spdTotal = state.speedTotal || 0;
     const spdPct = Math.min(100, Math.round((spdTotal / 15000) * 100));
-    if ($("#speed-goal-text")) $("#speed-goal-text").textContent = `${spdTotal.toLocaleString("vi-VN")} / 15.000 (${spdPct}%)`;
+    if ($("#speed-goal-text")) {
+      $("#speed-goal-text").textContent = spdTotal >= 15000
+        ? `🎉 ${spdTotal.toLocaleString("vi-VN")}đ (Đã đạt mốc 15.000đ — Đang đua Top 1!)`
+        : `${spdTotal.toLocaleString("vi-VN")} / 15.000 (${spdPct}%)`;
+    }
     if ($("#speed-goal-fill")) $("#speed-goal-fill").style.width = `${spdPct}%`;
 
     $("#lb-grade-label").textContent = g.name;
@@ -342,7 +346,9 @@
             state.speedTotal = totals[myKey];
             if ($("#speed-goal-text")) {
               const pct = Math.min(100, Math.round((state.speedTotal / 15000) * 100));
-              $("#speed-goal-text").textContent = `${state.speedTotal.toLocaleString("vi-VN")} / 15.000 (${pct}%)`;
+              $("#speed-goal-text").textContent = state.speedTotal >= 15000
+                ? `🎉 ${state.speedTotal.toLocaleString("vi-VN")}đ (Đã đạt mốc 15.000đ — Đang đua Top 1!)`
+                : `${state.speedTotal.toLocaleString("vi-VN")} / 15.000 (${pct}%)`;
               $("#speed-goal-fill").style.width = `${pct}%`;
             }
           }
@@ -624,7 +630,12 @@
     $("#res-accuracy").textContent = `${acc}%`;
     $("#res-xp").textContent = `+${earnedXp} XP`;
     if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
-    if ($("#res-speed-total")) $("#res-speed-total").textContent = `${(state.speedTotal || 0).toLocaleString("vi-VN")} / 15.000`;
+    if ($("#res-speed-total")) {
+      const st = state.speedTotal || 0;
+      $("#res-speed-total").textContent = st >= 15000
+        ? `${st.toLocaleString("vi-VN")}đ (✅ Đạt mốc 15.000 — Đua Top 1!)`
+        : `${st.toLocaleString("vi-VN")} / 15.000`;
+    }
 
     $("#res-speed-save").style.display = session.mode === "speed" && !state.user.name ? "flex" : "none";
     $("#res-review-list").innerHTML = session.reviewLog
@@ -967,7 +978,12 @@
     $("#res-accuracy").textContent = `${Math.round((objectiveScore / 8.5) * 100)}%`;
     $("#res-xp").textContent = `+${earnedXp} XP`;
     if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
-    if ($("#res-speed-total")) $("#res-speed-total").textContent = `${(state.speedTotal || 0).toLocaleString("vi-VN")} / 15.000`;
+    if ($("#res-speed-total")) {
+      const st = state.speedTotal || 0;
+      $("#res-speed-total").textContent = st >= 15000
+        ? `${st.toLocaleString("vi-VN")}đ (✅ Đạt mốc 15.000 — Đua Top 1!)`
+        : `${st.toLocaleString("vi-VN")} / 15.000`;
+    }
     $("#res-speed-save").style.display = "none";
     $("#res-review-list").innerHTML = reviewHtml.join("");
   }
@@ -1098,7 +1114,12 @@
         $("#res-accuracy").textContent = `${acc}%`;
         $("#res-xp").textContent = `+${earnedXp} XP`;
         if ($("#res-total-xp")) $("#res-total-xp").textContent = `${state.xp.toLocaleString("vi-VN")} XP`;
-        if ($("#res-speed-total")) $("#res-speed-total").textContent = `${(state.speedTotal || 0).toLocaleString("vi-VN")} / 15.000`;
+        if ($("#res-speed-total")) {
+      const st = state.speedTotal || 0;
+      $("#res-speed-total").textContent = st >= 15000
+        ? `${st.toLocaleString("vi-VN")}đ (✅ Đạt mốc 15.000 — Đua Top 1!)`
+        : `${st.toLocaleString("vi-VN")} / 15.000`;
+    }
         $("#res-speed-save").style.display = "none";
         $("#res-review-list").innerHTML = "";
       } else {

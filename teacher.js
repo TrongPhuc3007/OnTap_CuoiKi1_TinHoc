@@ -129,7 +129,7 @@
       tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">Chưa có dữ liệu Đấu Trường Tốc Độ.</td></tr>`;
       return;
     }
-    tbody.innerHTML = list.slice(0, 30).map((item, idx) => {
+    tbody.innerHTML = list.map((item, idx) => {
       const reached = item.total >= 15000;
       const rankBadge = idx === 0 ? "👑 #1" : idx === 1 ? "🥈 #2" : idx === 2 ? "🥉 #3" : `#${idx + 1}`;
       return `
