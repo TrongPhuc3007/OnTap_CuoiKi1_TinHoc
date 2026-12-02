@@ -216,6 +216,8 @@
     $("#stat-user-name").textContent = state.user.name
       ? `${state.user.name} (${state.user.className})`
       : "Đăng nhập";
+    const logoutBtn = $("#btn-student-logout");
+    if (logoutBtn) logoutBtn.style.display = state.user.name ? "inline-flex" : "none";
 
     $("#hero-rank").textContent = getRank(state.xp);
     $("#hero-title").textContent = `Sẵn sàng chinh phục ${g.name}?`;
@@ -1254,6 +1256,18 @@
       saveState();
       showView("home");
       renderHome();
+    });
+
+    $("#btn-student-logout").addEventListener("click", () => {
+      if (!confirm("Bạn muốn đăng xuất khỏi tài khoản hiện tại?")) return;
+      state.user = { name: "", className: "", username: "" };
+      saveState();
+      selClass.value = "";
+      populateNames("");
+      $("#inp-student-pass").value = "";
+      $("#student-login-err").style.display = "none";
+      renderHome();
+      showView("login");
     });
 
     if (!state.user.name) {
