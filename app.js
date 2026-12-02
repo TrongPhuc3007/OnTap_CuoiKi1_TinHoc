@@ -1610,7 +1610,51 @@
     initAntiCheat();
     initSnowfall();
     startEventCountdown();
+    initMaintenanceGate();
     fetchOnlineLeaderboard();
+  }
+
+  function initMaintenanceGate() {
+    const overlay = document.getElementById("maintenance-overlay");
+    const cdEl = document.getElementById("maint-countdown");
+    if (!overlay || !cdEl) return;
+
+    let adminBypass = state.user.username === "ADMIN";
+    function updateGate() {
+      const now = Date.now();
+      if (now >= EVENT_START_MS || adminBypass) {
+        overlay.style.display = "none";
+        return;
+      }
+      overlay.style.display = "flex";
+      const diff = EVENT_START_MS - now;
+      const hrs = String(Math.floor(diff / 3600000)).padStart(2, "0");
+      const mins = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+      const secs = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+      cdEl.textContent = `⏳ Mở lại sau: ${hrs}:${mins}:${secs}`;
+    }
+
+    updateGate();
+    const tid = setInterval(() => {
+      updateGate();
+      if (Date.now() >= EVENT_START_MS) clearInterval(tid);
+    }, 1000);
+
+    document.getElementById("btn-maint-admin")?.addEventListener("click", () => {
+      const pass = prompt("Nhập mật khẩu ADMIN để vào quan sát giao diện:");
+      if (!pass) return;
+      const ADMIN_HASH = "6a0c5f0b7af7132eccddbc054b69195729cce3d450e420b704386f8f674c0456";
+      if (sha256(`MDC2026:ADMIN:${pass.trim()}`) === ADMIN_HASH) {
+        adminBypass = true;
+        state.user = { name: "ADMIN (Quan sát)", className: "GV", username: "ADMIN" };
+        saveState();
+        updateGate();
+        showView("home");
+        renderHome();
+      } else {
+        alert("❌ Sai mật khẩu ADMIN!");
+      }
+    });
   }
 
   function startEventCountdown() {

@@ -13,6 +13,26 @@
   <canvas id="snow-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"></canvas>
   <canvas id="confetti-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999;"></canvas>
 
+  <!-- MÀN HÌNH BẢO TRÌ TRƯỚC GIỜ SỰ KIỆN (TỰ ĐỘNG MỞ LÚC 00:00 03/12/2026) -->
+  <div id="maintenance-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:linear-gradient(155deg,#7f1d1d 0%,#991b1b 50%,#14532d 100%);color:#fff;padding:24px;align-items:center;justify-content:center;text-align:center;">
+    <div style="max-width:520px;width:100%;background:rgba(255,255,255,0.12);backdrop-filter:blur(14px);border:2px solid #fde047;border-radius:24px;padding:34px 24px;box-shadow:0 24px 48px rgba(0,0,0,0.35);">
+      <div style="font-size:54px;margin-bottom:10px;">🛠️🎄❄️</div>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:10px;">Hệ Thống Đang Bảo Trì</h1>
+      <p style="font-size:1.02rem;line-height:1.6;margin-bottom:18px;opacity:0.95;">
+        Trang web ôn tập <strong>Đấu Trường Tin Học</strong> đang tạm đóng để bảo trì và đồng bộ dữ liệu.<br/>
+        <strong>Chỉ mở lại sau khi sự kiện chính thức bắt đầu (00h00p ngày 03/12/2026).</strong>
+      </p>
+      <div id="maint-countdown" style="display:inline-block;background:#fef3c7;color:#92400e;font-weight:800;font-size:1.25rem;padding:10px 22px;border-radius:999px;margin-bottom:20px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+        ⏳ Đang tính thời gian...
+      </div>
+      <div>
+        <button id="btn-maint-admin" style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.35);padding:8px 16px;border-radius:999px;font-family:inherit;font-size:0.82rem;font-weight:700;cursor:pointer;">
+          🛡️ Dành cho Giáo viên / Admin quan sát
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOP NAVIGATION -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -499,6 +519,6 @@
 
   <script src="students.js?v=20261202_2"></script>
   <script src="data.js?v=20261202_2"></script>
-  <script src="app.js?v=20261202_5"></script>
+  <script src="app.js?v=20261202_6"></script>
 </body>
 </html>
