@@ -29,6 +29,11 @@
     return isNaN(fb) ? 0 : fb;
   }
 
+  function isOfficialStudent(name, className) {
+    const r = (window.CLASS_ROSTERS || {})[className];
+    return Boolean(r && r.students.some((s) => s.name === name));
+  }
+
   function isCurrentSeasonRow(timeVal) {
     if (Date.now() < EVENT_START_MS) return true; // Trước 00:00 3/12: chạy thử nghiệm
     return parseSheetTimeMs(timeVal) >= EVENT_START_MS;
@@ -474,6 +479,7 @@
       const totals = {};
       const classTotals = {};
       rows.forEach((r) => {
+        if (!isOfficialStudent(r.name, r.className)) return;
         if (!isCurrentSeasonRow(r.time)) return;
         if (String(r.grade) !== String(state.grade)) return;
         if (!String(r.mode).startsWith("Tốc độ ")) return;
@@ -1826,7 +1832,6 @@
     const selClass = $("#sel-student-class");
     const selName = $("#sel-student-name");
     const selGrade = $("#inp-student-grade");
-    const customBox = $("#custom-student-fields");
     const rosterNameGroup = $("#roster-name-group");
 
     function populateClasses() {
@@ -1841,10 +1846,6 @@
       adminOpt.value = "ADMIN";
       adminOpt.textContent = "🛡️ ADMIN (Quan sát - Giáo viên)";
       selClass.appendChild(adminOpt);
-      const otherOpt = document.createElement("option");
-      otherOpt.value = "OTHER";
-      otherOpt.textContent = "Lớp khác (Tự nhập tên)";
-      selClass.appendChild(otherOpt);
     }
 
     function populateNames(cls) {
@@ -1857,29 +1858,12 @@
         passGroup.style.display = "flex";
         passInput.required = true;
         selGrade.disabled = false;
-        customBox.style.display = "none";
-        $("#inp-student-class").required = false;
-        $("#inp-student-name").required = false;
-        return;
-      }
-      if (cls === "OTHER") {
-        rosterNameGroup.style.display = "none";
-        selName.required = false;
-        passGroup.style.display = "none";
-        passInput.required = false;
-        selGrade.disabled = false;
-        customBox.style.display = "block";
-        $("#inp-student-class").required = true;
-        $("#inp-student-name").required = true;
         return;
       }
       rosterNameGroup.style.display = "flex";
       selName.required = true;
       passGroup.style.display = "flex";
       passInput.required = true;
-      customBox.style.display = "none";
-      $("#inp-student-class").required = false;
-      $("#inp-student-name").required = false;
 
       if (!cls || !rosters[cls]) {
         selGrade.disabled = false;
@@ -1903,15 +1887,13 @@
     $("#btn-user-menu").addEventListener("click", () => {
       $("#student-login-err").style.display = "none";
       $("#inp-student-pass").value = "";
-      if (state.user.className && rosters[state.user.className]) {
+      if (state.user.username === "ADMIN") {
+        selClass.value = "ADMIN";
+        populateNames("ADMIN");
+      } else if (state.user.className && rosters[state.user.className]) {
         selClass.value = state.user.className;
         populateNames(state.user.className);
         if (state.user.username) selName.value = state.user.username;
-      } else if (state.user.name) {
-        selClass.value = "OTHER";
-        populateNames("OTHER");
-        $("#inp-student-name").value = state.user.name;
-        $("#inp-student-class").value = state.user.className;
       }
       selGrade.value = state.grade;
       showView("login");
@@ -1931,12 +1913,6 @@
         }
         state.user = { name: "ADMIN (Quan sát)", className: "GV", username: "ADMIN" };
         $("#inp-student-pass").value = "";
-      } else if (selClass.value === "OTHER") {
-        state.user = {
-          name: $("#inp-student-name").value.trim(),
-          className: $("#inp-student-class").value.trim().toUpperCase(),
-          username: ""
-        };
       } else {
         const cls = selClass.value;
         const uname = selName.value;
@@ -1973,7 +1949,9 @@
       showView("login");
     });
 
-    if (!state.user.name) {
+    if (!state.user.name || (state.user.username !== "ADMIN" && !isOfficialStudent(state.user.name, state.user.className))) {
+      state.user = { name: "", className: "", username: "" };
+      saveState();
       showView("login");
     } else if (state.user.className && rosters[state.user.className]) {
       state.grade = rosters[state.user.className].grade;

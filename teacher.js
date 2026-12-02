@@ -26,6 +26,11 @@
     return isNaN(fb) ? 0 : fb;
   }
 
+  function isOfficialStudent(name, className) {
+    const r = (window.CLASS_ROSTERS || {})[className];
+    return Boolean(r && r.students.some((s) => s.name === name));
+  }
+
   function isCurrentSeasonRow(timeVal) {
     if (Date.now() < EVENT_START_MS) return true;
     return parseSheetTimeMs(timeVal) >= EVENT_START_MS;
@@ -81,7 +86,7 @@
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       if (Array.isArray(data)) {
-        state.logs = data;
+        state.logs = data.filter((r) => isOfficialStudent(r.name, r.className));
         saveState();
         renderDashboard();
       }
