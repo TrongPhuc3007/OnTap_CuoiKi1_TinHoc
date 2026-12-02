@@ -712,6 +712,11 @@
     fb.className = `feedback-box ${isCorrect ? "ok" : "err"}`;
     fb.innerHTML = `<strong>${isCorrect ? "✅ Chính xác!" : "❌ Chưa đúng!"}</strong> ${escapeHtml(q.explanation)}`;
 
+    const qCard = $("#question-card");
+    qCard.classList.remove("card-pop", "card-shake");
+    void qCard.offsetWidth;
+    qCard.classList.add(isCorrect ? "card-pop" : "card-shake");
+
     saveState();
 
     if (session.mode === "speed") {
