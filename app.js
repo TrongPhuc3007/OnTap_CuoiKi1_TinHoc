@@ -276,10 +276,10 @@
     const logoutBtn = $("#btn-student-logout");
     if (logoutBtn) logoutBtn.style.display = state.user.name ? "inline-flex" : "none";
 
-    // Khóa chặt khối lớp theo tài khoản học sinh đã đăng nhập
+    // Khóa chặt khối lớp theo tài khoản học sinh đã đăng nhập (trừ ADMIN được phép chuyển khối quan sát)
     const gradeSwitcher = $("#topbar-grade-switcher");
     const gradeBadge = $("#topbar-grade-badge");
-    if (state.user.name) {
+    if (state.user.name && state.user.username !== "ADMIN") {
       if (gradeSwitcher) gradeSwitcher.style.display = "none";
       if (gradeBadge) {
         gradeBadge.style.display = "inline-flex";
@@ -1695,6 +1695,7 @@
 
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
   function recordResultLog(mode, score, accuracy) {
+    if (state.user.username === "ADMIN") return; // Tài khoản quan sát không ghi đè điểm lên bảng thật
     const entry = {
       name: state.user.name || "Khách",
       className: state.user.className || "-",
@@ -1791,6 +1792,10 @@
         opt.textContent = `${cls} (Tin học ${rosters[cls].grade})`;
         selClass.appendChild(opt);
       });
+      const adminOpt = document.createElement("option");
+      adminOpt.value = "ADMIN";
+      adminOpt.textContent = "🛡️ ADMIN (Quan sát - Giáo viên)";
+      selClass.appendChild(adminOpt);
       const otherOpt = document.createElement("option");
       otherOpt.value = "OTHER";
       otherOpt.textContent = "Lớp khác (Tự nhập tên)";
@@ -1801,6 +1806,17 @@
       const passGroup = $("#roster-pass-group");
       const passInput = $("#inp-student-pass");
       $("#student-login-err").style.display = "none";
+      if (cls === "ADMIN") {
+        rosterNameGroup.style.display = "none";
+        selName.required = false;
+        passGroup.style.display = "flex";
+        passInput.required = true;
+        selGrade.disabled = false;
+        customBox.style.display = "none";
+        $("#inp-student-class").required = false;
+        $("#inp-student-name").required = false;
+        return;
+      }
       if (cls === "OTHER") {
         rosterNameGroup.style.display = "none";
         selName.required = false;
@@ -1860,7 +1876,17 @@
       e.preventDefault();
       const errEl = $("#student-login-err");
       errEl.style.display = "none";
-      if (selClass.value === "OTHER") {
+      if (selClass.value === "ADMIN") {
+        const enteredPass = $("#inp-student-pass").value.trim();
+        const ADMIN_HASH = "6a0c5f0b7af7132eccddbc054b69195729cce3d450e420b704386f8f674c0456";
+        if (sha256(`MDC2026:ADMIN:${enteredPass}`) !== ADMIN_HASH) {
+          errEl.textContent = "❌ Sai mật khẩu ADMIN!";
+          errEl.style.display = "block";
+          return;
+        }
+        state.user = { name: "ADMIN (Quan sát)", className: "GV", username: "ADMIN" };
+        $("#inp-student-pass").value = "";
+      } else if (selClass.value === "OTHER") {
         state.user = {
           name: $("#inp-student-name").value.trim(),
           className: $("#inp-student-class").value.trim().toUpperCase(),
