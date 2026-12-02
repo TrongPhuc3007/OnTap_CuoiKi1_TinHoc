@@ -118,14 +118,14 @@
     let filtered = sel.value === "ALL" ? state.logs : state.logs.filter((l) => l.className === sel.value);
     if (q) filtered = filtered.filter((l) => String(l.name).toLowerCase().includes(q));
 
-    const limit = showAllLogs ? filtered.length : 50;
+    const limit = showAllLogs ? filtered.length : 10;
     const shown = filtered.slice(0, limit);
     const infoEl = $("#teacher-logs-info");
     const toggleBtn = $("#btn-toggle-all-logs");
     if (infoEl) infoEl.textContent = `Đang hiển thị ${shown.length} / ${filtered.length} lượt làm bài (Xuất Excel sẽ xuất toàn bộ).`;
     if (toggleBtn) {
-      toggleBtn.style.display = filtered.length > 50 ? "inline-flex" : "none";
-      toggleBtn.textContent = showAllLogs ? "Thu gọn (50 lượt)" : `Xem tất cả (${filtered.length} lượt)`;
+      toggleBtn.style.display = filtered.length > 10 ? "inline-flex" : "none";
+      toggleBtn.textContent = showAllLogs ? "Thu gọn (10 lượt)" : `Xem tất cả (${filtered.length} lượt)`;
     }
 
     const tbody = $("#teacher-logs-body");
