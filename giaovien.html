@@ -94,6 +94,30 @@
           </div>
         </div>
 
+        <!-- Bảng điểm Tiền Sự Kiện (trước 00:00 03/12/2026) để bảo lưu cộng điểm -->
+        <div class="setup-card full-width">
+          <div class="section-header-row" style="flex-wrap:wrap;">
+            <h3>🏅 Thành Tích Tiền Sự Kiện (Trước 00:00 03/12/2026)</h3>
+            <button class="btn btn-outline btn-sm" id="btn-export-preevent">📥 Xuất Excel Tiền Sự Kiện</button>
+          </div>
+          <p class="muted" style="margin-bottom:10px;">Lưu lại toàn bộ điểm Tốc Độ học sinh đã cày trước 00h00p ngày 3/12/2026 (để cộng vào thành tích cuối).</p>
+          <div class="table-wrap" style="max-height:280px; overflow-y:auto;">
+            <table class="score-table">
+              <thead>
+                <tr>
+                  <th>Hạng</th>
+                  <th>Học sinh</th>
+                  <th>Lớp</th>
+                  <th>Số lượt</th>
+                  <th>Tổng điểm</th>
+                  <th>Mốc 15.000đ</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-preevent-ranking"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Theo dõi sĩ số lớp -->
         <div class="setup-card full-width">
           <div class="section-header-row" style="flex-wrap:wrap;">

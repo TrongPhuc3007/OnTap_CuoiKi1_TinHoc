@@ -138,6 +138,43 @@
 
     renderRoster();
     renderEventRanking();
+    renderPreEventRanking();
+  }
+
+  function getPreEventList() {
+    const agg = {};
+    state.logs.forEach((l) => {
+      if (parseSheetTimeMs(l.time) >= EVENT_START_MS) return;
+      if (!String(l.mode).startsWith("Tốc độ ")) return;
+      const pts = parseInt(String(l.score).replace(/[^\d]/g, ""), 10) || 0;
+      const key = `${l.name}__${l.className}`;
+      if (!agg[key]) agg[key] = { name: l.name, className: l.className, count: 0, total: 0 };
+      agg[key].count++;
+      agg[key].total += pts;
+    });
+    return Object.values(agg).sort((a, b) => b.total - a.total);
+  }
+
+  function renderPreEventRanking() {
+    const tbody = $("#teacher-preevent-ranking");
+    if (!tbody) return;
+    const list = getPreEventList();
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">Chưa có dữ liệu tiền sự kiện.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map((item, idx) => {
+      const reached = item.total >= 15000;
+      return `
+        <tr>
+          <td><strong>#${idx + 1}</strong></td>
+          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td>${escapeHtml(item.className)}</td>
+          <td>${item.count} lượt</td>
+          <td><strong>${item.total.toLocaleString("vi-VN")} đ</strong></td>
+          <td>${reached ? "✅ Đạt 15.000đ" : `Chưa đạt (${item.total.toLocaleString("vi-VN")}đ)`}</td>
+        </tr>`;
+    }).join("");
   }
 
   function renderEventRanking() {
@@ -264,6 +301,17 @@
   $("#teacher-roster-class").addEventListener("change", renderRoster);
   $("#teacher-roster-sort")?.addEventListener("change", renderRoster);
   $("#btn-export-csv").addEventListener("click", exportCsv);
+  $("#btn-export-preevent")?.addEventListener("click", () => {
+    const list = getPreEventList();
+    if (!list.length) { alert("Chưa có dữ liệu tiền sự kiện!"); return; }
+    const header = ["Hạng", "Họ và tên", "Lớp", "Số lượt Tốc Độ", "Tổng điểm Tiền Sự Kiện", "Mốc 15.000đ"];
+    const rows = list.map((x, i) => [i + 1, x.name, x.className, x.count, x.total, x.total >= 15000 ? "Đạt >= 15000" : "Chưa đạt"]);
+    const csv = "\uFEFF" + [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    a.download = "BangDiem_TienSuKien_Truoc_03_12_2026.csv";
+    a.click();
+  });
   $("#btn-clear-logs").addEventListener("click", () => {
     if (confirm("Xóa toàn bộ nhật ký làm bài trên máy này?")) {
       state.logs = [];
