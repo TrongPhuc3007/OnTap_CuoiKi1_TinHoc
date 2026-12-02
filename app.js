@@ -13,7 +13,10 @@
     wrongMcq: [],
     masteredEssay: [],
     leaderboard: { "11": [], "10": [] },
+    classLeaderboard: { "11": [], "10": [] },
     speedTotal: 0,
+    powerups: { fifty: 0, freeze: 0, shield: 0 },
+    daily: { date: "", practice: false, speed: false, claimedPractice: false, claimedSpeed: false },
     user: { name: "", className: "" },
     teacherPass: "giaovien123",
     teacherAuthed: false,
@@ -296,11 +299,86 @@
     if ($("#speed-goal-fill")) $("#speed-goal-fill").style.width = `${spdPct}%`;
 
     $("#lb-grade-label").textContent = g.name;
-    renderLeaderboardList(state.leaderboard[state.grade] || []);
+    renderCurrentLeaderboard();
+    renderGamifyHome(gradeMcq, masteredCount);
 
     $$(".grade-pill[data-grade]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.grade === state.grade);
     });
+  }
+
+  let currentLbTab = "individual";
+
+  function renderCurrentLeaderboard() {
+    if (currentLbTab === "classes") {
+      renderClassLeaderboard((state.classLeaderboard && state.classLeaderboard[state.grade]) || []);
+    } else {
+      renderLeaderboardList(state.leaderboard[state.grade] || []);
+    }
+  }
+
+  function renderClassLeaderboard(entries) {
+    const lbList = $("#leaderboard-list");
+    if (!lbList) return;
+    if (!entries.length) {
+      lbList.innerHTML = `<p class="muted">Chưa có dữ liệu thi đua giữa các lớp. Hãy bấm Cập nhật!</p>`;
+      return;
+    }
+    lbList.innerHTML = entries
+      .map((e, i) => {
+        const isMyClass = state.user.className && e.name === state.user.className;
+        return `
+        <div class="lb-row" style="${isMyClass ? "border:1.5px solid var(--primary); background:var(--primary-soft);" : ""}">
+          <span class="lb-rank">${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}</span>
+          <span class="lb-name">Lớp ${escapeHtml(e.name)} (${e.players} HS tham gia)</span>
+          <span class="lb-score">${Number(e.score).toLocaleString("vi-VN")} điểm</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function ensureTodayDaily() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!state.daily || state.daily.date !== today) {
+      state.daily = { date: today, practice: false, speed: false, claimedPractice: false, claimedSpeed: false };
+      saveState();
+    }
+  }
+
+  function renderGamifyHome(gradeMcq, masteredCount) {
+    ensureTodayDaily();
+    // 1. Badges
+    const badgesEl = $("#hero-badges");
+    if (badgesEl) {
+      const badges = [];
+      if (state.xp >= 100) badges.push("🌱 Khởi Hành");
+      if (gradeMcq.length && masteredCount >= Math.ceil(gradeMcq.length * 0.5)) badges.push("🎯 Thợ Săn Kiến Thức");
+      if (gradeMcq.length && masteredCount >= gradeMcq.length) badges.push("👑 Chinh Phục 100%");
+      if (state.bestStreak >= 10) badges.push("🔥 Chuỗi Bất Bại");
+      if ((state.speedTotal || 0) >= 15000) badges.push("⚡ Vượt Mốc 15.000đ");
+      badgesEl.innerHTML = badges.map((b) => `<span class="ach-badge">${b}</span>`).join("");
+    }
+
+    // 2. Daily quests
+    const qEl = $("#daily-quest-list");
+    if (qEl) {
+      qEl.innerHTML = `
+        <div class="quest-row ${state.daily.practice ? "done" : ""}">
+          <span>📖 Hoàn thành 1 lượt Luyện tập hoặc Đúng/Sai</span>
+          <strong>${state.daily.practice ? "✅ +50 XP" : "0/1"}</strong>
+        </div>
+        <div class="quest-row ${state.daily.speed ? "done" : ""}">
+          <span>⚡ Chơi 1 lượt Đấu Trường Tốc Độ 30s</span>
+          <strong>${state.daily.speed ? "✅ +50 XP" : "0/1"}</strong>
+        </div>
+      `;
+    }
+
+    // 3. Power-up counts
+    const pu = state.powerups || { fifty: 0, freeze: 0, shield: 0 };
+    if ($("#pu-count-fifty")) $("#pu-count-fifty").textContent = pu.fifty || 0;
+    if ($("#pu-count-freeze")) $("#pu-count-freeze").textContent = pu.freeze || 0;
+    if ($("#pu-count-shield")) $("#pu-count-shield").textContent = pu.shield || 0;
   }
 
   function renderLeaderboardList(entries) {
@@ -333,19 +411,32 @@
       const rows = await res.json();
       if (!Array.isArray(rows)) return;
 
-      // Aggregate total Speed Run points per student in current grade
+      // Aggregate total Speed Run points per student AND per class in current grade
       const totals = {};
+      const classTotals = {};
       rows.forEach((r) => {
         if (String(r.grade) !== String(state.grade)) return;
         if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
         const key = `${r.name} (${r.className})`;
         totals[key] = (totals[key] || 0) + pts;
+        if (r.className && r.className !== "-") {
+          if (!classTotals[r.className]) classTotals[r.className] = { score: 0, players: new Set() };
+          classTotals[r.className].score += pts;
+          classTotals[r.className].players.add(r.name);
+        }
       });
 
       const onlineLb = Object.entries(totals)
         .map(([name, score]) => ({ name, score }))
         .sort((a, b) => b.score - a.score);
+
+      const classLb = Object.entries(classTotals)
+        .map(([name, v]) => ({ name, score: v.score, players: v.players.size }))
+        .sort((a, b) => b.score - a.score);
+
+      if (!state.classLeaderboard) state.classLeaderboard = { "11": [], "10": [] };
+      state.classLeaderboard[state.grade] = classLb;
 
       if (onlineLb.length) {
         state.leaderboard[state.grade] = onlineLb.slice(0, 10);
@@ -363,7 +454,10 @@
           }
         }
         saveState();
-        renderLeaderboardList(state.leaderboard[state.grade]);
+        renderCurrentLeaderboard();
+      } else if (classLb.length) {
+        saveState();
+        renderCurrentLeaderboard();
       }
     } catch {}
   }
@@ -454,9 +548,29 @@
     setTimeout(() => el.remove(), 4000);
   }
 
+  let shieldActive = false;
+
+  function updateArenaPowerups() {
+    const bar = $("#speed-powerups-bar");
+    if (!bar) return;
+    if (session.mode !== "speed") {
+      bar.style.display = "none";
+      return;
+    }
+    bar.style.display = "flex";
+    const pu = state.powerups || { fifty: 0, freeze: 0, shield: 0 };
+    $("#arena-pu-fifty").textContent = pu.fifty || 0;
+    $("#arena-pu-freeze").textContent = pu.freeze || 0;
+    $("#arena-pu-shield").textContent = pu.shield || 0;
+    $("#use-pu-fifty").disabled = !pu.fifty || session.usedFifty || session.answered;
+    $("#use-pu-freeze").disabled = !pu.freeze || session.usedFreeze;
+    $("#use-pu-shield").disabled = !pu.shield || shieldActive;
+  }
+
   function startMcqSession(mode, questions) {
     cheatWarnings = 0;
     lastAnswerAt = 0;
+    shieldActive = false;
     session = {
       mode,
       questions: shuffle(questions).map(shuffleMcqItem),
@@ -465,6 +579,8 @@
       correctCount: 0,
       streak: 0,
       answered: false,
+      usedFifty: false,
+      usedFreeze: false,
       timerId: null,
       timeLeft: 30,
       reviewLog: [],
@@ -472,6 +588,7 @@
     };
 
     showView("quiz");
+    updateArenaPowerups();
     $("#quiz-timer").style.display = mode === "speed" ? "inline-block" : "none";
     if (mode === "speed") {
       $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
@@ -571,7 +688,11 @@
       if (session.mode === "speed") session.timeLeft += 3;
     } else {
       playTone("err");
-      session.streak = 0;
+      if (shieldActive) {
+        shieldActive = false; // Khiên bảo vệ Combo 1 lần!
+      } else {
+        session.streak = 0;
+      }
       if (!state.wrongMcq.includes(q.id)) state.wrongMcq.push(q.id);
       if (session.mode === "speed") session.timeLeft = Math.max(0, session.timeLeft - 2);
     }
@@ -604,7 +725,15 @@
     clearTimers();
     const total = session.reviewLog.length || 1;
     const acc = Math.round((session.correctCount / total) * 100);
-    const earnedXp = session.correctCount * 15 + (acc >= 80 ? 30 : 0);
+    let earnedXp = session.correctCount * 15 + (acc >= 80 ? 30 : 0);
+    ensureTodayDaily();
+    if (session.mode === "speed" && !state.daily.speed) {
+      state.daily.speed = true;
+      earnedXp += 50;
+    } else if (session.mode !== "speed" && !state.daily.practice) {
+      state.daily.practice = true;
+      earnedXp += 50;
+    }
     state.xp += earnedXp;
     if (session.mode === "speed") {
       state.speedTotal = (state.speedTotal || 0) + session.score;
@@ -1006,6 +1135,12 @@
     renderWrongList();
   }
 
+  const ESSAY_KEYWORDS = {
+    "TL-14": ["INSERT INTO", "VALUES", "UPDATE", "SET", "WHERE", "SELECT", "FROM", "GRANT"],
+    "TL-17": ["int", "4", "class", "SyntaxError", "gán"],
+    "TL-18": ["float(input", "str", "2 * 3.14 * r", "print("]
+  };
+
   function renderFlashcard() {
     const es = fcSession.essays[fcSession.index];
     $("#fc-counter").textContent = `Thẻ ${fcSession.index + 1} / ${fcSession.essays.length}`;
@@ -1016,6 +1151,8 @@
     $("#fc-prompt").textContent = es.prompt;
     $("#fc-user-note").value = "";
     $("#fc-answer-box").style.display = "none";
+    $("#fc-kw-feedback").style.display = "none";
+    $("#fc-check-keywords").style.display = ESSAY_KEYWORDS[es.id] ? "inline-flex" : "none";
     $("#fc-answers-list").innerHTML = es.answers.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
   }
 
@@ -1223,6 +1360,91 @@
     });
 
     $("#btn-refresh-lb")?.addEventListener("click", fetchOnlineLeaderboard);
+
+    // Leaderboard tab switcher (Cá nhân / Giữa các lớp)
+    $$("#lb-tab-switcher .grade-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $$("#lb-tab-switcher .grade-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentLbTab = btn.dataset.lbtab;
+        renderCurrentLeaderboard();
+      });
+    });
+
+    // Power-up shop
+    const PU_COSTS = { fifty: 60, freeze: 80, shield: 100 };
+    $$("#powerup-shop .shop-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.pu;
+        const cost = PU_COSTS[key];
+        if (state.xp < cost) {
+          alert(`Bạn cần ${cost} XP để mua trợ giúp này (hiện có ${state.xp} XP). Hãy làm Luyện tập hoặc Tự luận để kiếm thêm XP nhé!`);
+          return;
+        }
+        state.xp -= cost;
+        if (!state.powerups) state.powerups = { fifty: 0, freeze: 0, shield: 0 };
+        state.powerups[key] = (state.powerups[key] || 0) + 1;
+        saveState();
+        updateTopbarStats();
+        renderHome();
+        playTone("ok");
+      });
+    });
+
+    // Use power-ups in Speed Run
+    $("#use-pu-fifty")?.addEventListener("click", () => {
+      if (session.mode !== "speed" || session.answered || session.usedFifty || !state.powerups?.fifty) return;
+      state.powerups.fifty--;
+      session.usedFifty = true;
+      saveState();
+      const q = session.questions[session.index];
+      const wrongIdxs = shuffle([0, 1, 2, 3].filter((i) => i !== q.answer)).slice(0, 2);
+      const btns = $$("#q-options .option-btn");
+      wrongIdxs.forEach((wi) => {
+        if (btns[wi]) { btns[wi].disabled = true; btns[wi].style.opacity = "0.28"; }
+      });
+      updateArenaPowerups();
+    });
+
+    $("#use-pu-freeze")?.addEventListener("click", () => {
+      if (session.mode !== "speed" || session.usedFreeze || !state.powerups?.freeze) return;
+      state.powerups.freeze--;
+      session.usedFreeze = true;
+      session.timeLeft += 5;
+      $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
+      saveState();
+      updateArenaPowerups();
+      playTone("ok");
+    });
+
+    $("#use-pu-shield")?.addEventListener("click", () => {
+      if (session.mode !== "speed" || shieldActive || !state.powerups?.shield) return;
+      state.powerups.shield--;
+      shieldActive = true;
+      saveState();
+      updateArenaPowerups();
+      playTone("ok");
+    });
+
+    // Essay keyword checker
+    $("#fc-check-keywords")?.addEventListener("click", () => {
+      const es = fcSession.essays[fcSession.index];
+      const kws = ESSAY_KEYWORDS[es.id] || [];
+      const txt = $("#fc-user-note").value.toLowerCase();
+      const missing = kws.filter((k) => !txt.includes(k.toLowerCase()));
+      const fb = $("#fc-kw-feedback");
+      fb.style.display = "block";
+      if (!txt.trim()) {
+        fb.className = "feedback-box err";
+        fb.textContent = "Bạn hãy gõ câu trả lời vào ô nháp trước khi kiểm tra nhé!";
+      } else if (!missing.length) {
+        fb.className = "feedback-box ok";
+        fb.textContent = "✅ Tuyệt vời! Bài làm của bạn đã có đầy đủ các từ khóa lệnh quan trọng.";
+      } else {
+        fb.className = "feedback-box err";
+        fb.innerHTML = `💡 Bài làm còn thiếu các từ khóa gợi ý: <code>${missing.map(escapeHtml).join("</code>, <code>")}</code>`;
+      }
+    });
 
     initAuthAndTeacher();
     initAntiCheat();

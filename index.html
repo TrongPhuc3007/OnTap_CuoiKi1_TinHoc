@@ -67,6 +67,7 @@
               <div class="progress-fill" id="hero-progress-fill" style="width: 0%"></div>
             </div>
           </div>
+          <div class="badges-strip" id="hero-badges"></div>
         </div>
         <div class="hero-actions">
           <button class="btn btn-primary btn-lg" id="btn-quick-play">
@@ -75,6 +76,37 @@
           <button class="btn btn-outline" id="btn-reset-progress">
             <span>🔄</span> Đặt lại tiến độ
           </button>
+        </div>
+      </div>
+
+      <!-- NHIỆM VỤ HẰNG NGÀY & CỬA HÀNG TRỢ GIÚP -->
+      <div class="gamify-grid" id="home-gamify-row">
+        <div class="gamify-card">
+          <h3>📅 Nhiệm vụ hôm nay</h3>
+          <div class="quest-list" id="daily-quest-list"></div>
+        </div>
+        <div class="gamify-card">
+          <div class="section-header-row" style="margin-bottom:8px;">
+            <h3 style="margin:0;">🛒 Cửa hàng Trợ Giúp</h3>
+            <small class="muted">Dùng XP để mua cho Tốc Độ</small>
+          </div>
+          <div class="shop-grid" id="powerup-shop">
+            <button class="shop-item" data-pu="fifty">
+              <span class="shop-icon">✂️</span>
+              <div><strong>50/50</strong><small>Bỏ 2 đáp án sai</small></div>
+              <span class="shop-cost">60 XP • Có: <b id="pu-count-fifty">0</b></span>
+            </button>
+            <button class="shop-item" data-pu="freeze">
+              <span class="shop-icon">❄️</span>
+              <div><strong>+5 giây</strong><small>Thêm 5s đồng hồ</small></div>
+              <span class="shop-cost">80 XP • Có: <b id="pu-count-freeze">0</b></span>
+            </button>
+            <button class="shop-item" data-pu="shield">
+              <span class="shop-icon">🛡️</span>
+              <div><strong>Khiên Combo</strong><small>Giữ chuỗi khi sai</small></div>
+              <span class="shop-cost">100 XP • Có: <b id="pu-count-shield">0</b></span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -118,7 +150,13 @@
       <div class="leaderboard-card" id="home-leaderboard">
         <div class="section-header-row" style="flex-wrap:wrap;">
           <h2 class="section-title" style="margin-bottom:0;">🏆 Bảng Vàng Đấu Trường Tốc Độ (<span id="lb-grade-label">Tin học 11</span>)</h2>
-          <button class="btn btn-outline btn-sm" id="btn-refresh-lb">🔄 Cập nhật BXH</button>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div class="grade-switcher" id="lb-tab-switcher">
+              <button class="grade-pill active" data-lbtab="individual">👤 Cá nhân</button>
+              <button class="grade-pill" data-lbtab="classes">🏫 Giữa các lớp</button>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btn-refresh-lb">🔄 Cập nhật</button>
+          </div>
         </div>
         <div id="speed-goal-banner" class="speed-goal-banner" style="margin:12px 0;">
           <div class="hero-progress-label" style="color:var(--text);">
@@ -190,6 +228,11 @@
       </div>
 
       <div class="question-card" id="question-card">
+        <div class="powerups-bar" id="speed-powerups-bar" style="display:none;">
+          <button class="pu-btn" id="use-pu-fifty">✂️ 50/50 (<span id="arena-pu-fifty">0</span>)</button>
+          <button class="pu-btn" id="use-pu-freeze">❄️ +5 giây (<span id="arena-pu-freeze">0</span>)</button>
+          <button class="pu-btn" id="use-pu-shield">🛡️ Khiên Combo (<span id="arena-pu-shield">0</span>)</button>
+        </div>
         <div class="question-badges">
           <span class="badge badge-lesson" id="q-badge-lesson">Bài 11</span>
           <span class="badge badge-level" id="q-badge-level">Biết</span>
@@ -311,11 +354,13 @@
           <h3 id="fc-title">Tiêu đề</h3>
           <pre class="fc-prompt" id="fc-prompt"></pre>
           <textarea class="fc-textarea" id="fc-user-note" placeholder="Nháp câu trả lời của bạn tại đây trước khi lật đáp án..."></textarea>
+          <div class="feedback-box" id="fc-kw-feedback" style="display:none; margin-bottom:14px;"></div>
           <div class="fc-answer-box" id="fc-answer-box" style="display:none">
             <h4>💡 Gợi ý đáp án:</h4>
             <ul id="fc-answers-list"></ul>
           </div>
           <div class="fc-actions">
+            <button class="btn btn-outline" id="fc-check-keywords" style="display:none;">⚡ Kiểm tra từ khóa lệnh</button>
             <button class="btn btn-primary" id="fc-toggle-answer">👁️ Xem gợi ý đáp án</button>
             <button class="btn btn-success" id="fc-mark-mastered">✅ Đánh dấu đã thuộc</button>
           </div>
