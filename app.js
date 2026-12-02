@@ -241,7 +241,7 @@
 
     $("#hero-rank").textContent = getRank(state.xp);
     $("#hero-title").textContent = `Sẵn sàng chinh phục ${g.name}?`;
-    $("#hero-subtitle").textContent = `${g.subtitle} — 50 câu Trắc nghiệm, 5 tình huống Đúng/Sai & 5 bài Tự luận.`;
+    $("#hero-subtitle").textContent = `${g.subtitle} — ${gradeMcq.length} câu Trắc nghiệm, 5 tình huống Đúng/Sai & 5 bài Tự luận.`;
     $("#hero-progress-text").textContent = `${masteredCount} / ${gradeMcq.length} câu (${pct}%)`;
     $("#hero-progress-fill").style.width = `${pct}%`;
 

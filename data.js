@@ -1188,6 +1188,254 @@ window.QUIZ_DATA = {
       ],
       answer: 2,
       explanation: "Số thực dùng hàm float() kết hợp với input(): x = float(input())."
+    },
+
+    // ==================== NÂNG CẤP HIỂU & VẬN DỤNG - TIN HỌC 11 ====================
+    {
+      id: "H-11-11", grade: "11", lesson: "11", level: "H",
+      question: "Nhà trường bổ sung thêm cột 'EmailPhuHuynh' vào bảng HocSinh trong hệ QTCSDL, nhưng các chức năng xem điểm và in danh sách lớp của phần mềm ứng dụng vẫn chạy bình thường mà không cần viết lại mã nguồn. Điều này minh họa trực tiếp cho thuộc tính nào?",
+      options: [
+        "Tính bảo mật và an toàn",
+        "Tính độc lập dữ liệu",
+        "Tính nhất quán dữ liệu",
+        "Tính toàn vẹn dữ liệu"
+      ],
+      answer: 1,
+      explanation: "Thay đổi cấu trúc lưu trữ dữ liệu mà không phải sửa phần mềm ứng dụng là biểu hiện của tính độc lập dữ liệu."
+    },
+    {
+      id: "V-11-12", grade: "11", lesson: "11", level: "V",
+      question: "Một bạn nhập điểm Văn là 12.5 vào hệ thống và phần mềm tự động từ chối lưu vì vượt quá thang điểm 10. Cơ chế này đang bảo vệ thuộc tính nào của CSDL?",
+      options: [
+        "Tính không dư thừa",
+        "Tính độc lập",
+        "Tính toàn vẹn",
+        "Tính phân tán"
+      ],
+      answer: 2,
+      explanation: "Kiểm tra giá trị hợp lệ (miền giá trị 0..10) trước khi lưu là ràng buộc thuộc tính toàn vẹn."
+    },
+    {
+      id: "H-12-11", grade: "11", lesson: "12", level: "H",
+      question: "So với hệ CSDL tập trung, tại sao hệ CSDL phân tán thường khó đảm bảo tính nhất quán dữ liệu hơn?",
+      options: [
+        "Vì hệ CSDL phân tán không có hệ QTCSDL",
+        "Vì dữ liệu nằm ở nhiều trạm khác nhau nên cần cơ chế đồng bộ phức tạp khi có cập nhật",
+        "Vì hệ CSDL phân tán chỉ lưu trữ văn bản thuần túy",
+        "Vì người dùng không thể truy cập từ xa"
+      ],
+      answer: 1,
+      explanation: "Khi một bản ghi thay đổi ở trạm này, hệ thống phải đồng bộ kịp thời sang các trạm khác để tránh lệch dữ liệu."
+    },
+    {
+      id: "V-12-12", grade: "11", lesson: "12", level: "V",
+      question: "Một trường học lưu toàn bộ điểm và hồ sơ trên một máy chủ đặt tại phòng thiết bị; giáo viên các lớp dùng trình duyệt web để nhập điểm qua mạng nội bộ. Mô hình này thuộc loại nào?",
+      options: [
+        "Hệ CSDL phân tán không cần mạng",
+        "Hệ CSDL tập trung theo kiến trúc khách - chủ",
+        "Lưu trữ thủ công bằng tệp rời rạc",
+        "Mạng ngang hàng không có máy chủ"
+      ],
+      answer: 1,
+      explanation: "Dữ liệu tập trung tại 1 máy chủ duy nhất, trình duyệt trên máy giáo viên là phần mềm khách gửi yêu cầu đến máy chủ."
+    },
+    {
+      id: "H-13-11", grade: "11", lesson: "13", level: "H",
+      question: "Trong CSDL gồm bảng LopHoc(MaLop, TenLop) và HocSinh(MaHS, HoTen, MaLop), nếu lớp '10A07' đang có 46 học sinh thì điều gì xảy ra khi cố xóa dòng '10A07' khỏi bảng LopHoc?",
+      options: [
+        "Xóa bình thường và tên học sinh tự biến mất",
+        "Hệ QTCSDL sẽ cảnh báo/chặn xóa để bảo vệ toàn vẹn tham chiếu khóa ngoại",
+        "Khóa chính của bảng LopHoc tự đổi sang TenLop",
+        "Bảng HocSinh tự động chuyển sang hệ CSDL phân tán"
+      ],
+      answer: 1,
+      explanation: "Do MaLop ở HocSinh đang tham chiếu tới LopHoc(MaLop), việc xóa lớp đang có học sinh sẽ vi phạm ràng buộc khóa ngoại."
+    },
+    {
+      id: "V-13-12", grade: "11", lesson: "13", level: "V",
+      question: "Bảng DangKyCLB(MaHS, MaCLB, HocKy, NgayDangKy) lưu việc đăng ký câu lạc bộ, biết rằng một học sinh có thể tham gia nhiều CLB và có thể đăng ký lại cùng CLB đó ở các học kỳ khác nhau. Khóa chính phù hợp nhất là gì?",
+      options: [
+        "Chỉ cần cột MaHS",
+        "Chỉ cần cột MaCLB",
+        "Bộ ba (MaHS, MaCLB, HocKy)",
+        "Cột NgayDangKy"
+      ],
+      answer: 2,
+      explanation: "Vì một học sinh có thể tham gia nhiều CLB và lặp lại ở các học kỳ khác nhau, chỉ bộ ba (MaHS, MaCLB, HocKy) mới xác định duy nhất mỗi lượt đăng ký."
+    },
+    {
+      id: "H-14-11", grade: "11", lesson: "14", level: "H",
+      question: "Một người chạy nhầm câu lệnh: UPDATE Diem SET Diem = 10; (quên viết mệnh đề WHERE). Hậu quả gì sẽ xảy ra?",
+      options: [
+        "SQL báo lỗi cú pháp và không sửa dòng nào",
+        "Chỉ dòng đầu tiên trong bảng bị đổi thành 10",
+        "Toàn bộ mọi bản ghi trong bảng Diem đều bị sửa cột Diem thành 10",
+        "Bảng Diem bị xóa khỏi CSDL"
+      ],
+      answer: 2,
+      explanation: "Khi thiếu WHERE trong UPDATE, hệ QTCSDL sẽ áp dụng thay đổi lên tất cả các hàng trong bảng."
+    },
+    {
+      id: "V-14-12", grade: "11", lesson: "14", level: "V",
+      question: "Đầu năm học mới, nhà trường muốn xóa hết các dòng dữ liệu cũ trong bảng TamThoi nhưng vẫn giữ lại cấu trúc các cột của bảng để nhập dữ liệu mới. Nên dùng lệnh nào?",
+      options: [
+        "DROP TABLE TamThoi;",
+        "DELETE FROM TamThoi;",
+        "ALTER TABLE TamThoi;",
+        "SELECT * FROM TamThoi;"
+      ],
+      answer: 1,
+      explanation: "DELETE FROM TamThoi; xóa toàn bộ dữ liệu nhưng giữ nguyên cấu trúc bảng; DROP TABLE sẽ xóa luôn cả bảng."
+    },
+    {
+      id: "H-15-11", grade: "11", lesson: "15", level: "H",
+      question: "Một công ty có 10 nhân viên nhưng tất cả đều dùng chung một tài khoản 'nhanvien' để đăng nhập vào CSDL. Rủi ro lớn nhất về mặt quản lý khi xảy ra sai sót dữ liệu là gì?",
+      options: [
+        "CSDL bị đầy dung lượng ngay lập tức",
+        "Không thể truy vết từ tệp nhật ký xem chính xác cá nhân nào đã thực hiện thao tác sửa/xóa",
+        "Không thể thực hiện câu lệnh SELECT",
+        "Mạng Internet bị ngắt kết nối"
+      ],
+      answer: 1,
+      explanation: "Dùng chung tài khoản khiến tệp nhật ký chỉ ghi nhận tên 'nhanvien', không xác định được người chịu trách nhiệm cụ thể."
+    },
+    {
+      id: "V-15-12", grade: "11", lesson: "15", level: "V",
+      question: "Hệ thống sao lưu đầy đủ vào Chủ Nhật và sao lưu tăng dần vào tối các ngày thứ Hai, thứ Ba, thứ Tư. Sáng thứ Năm ổ cứng bị hỏng. Để khôi phục đủ dữ liệu mới nhất đến tối thứ Tư, quản trị viên cần những bản sao lưu nào?",
+      options: [
+        "Chỉ cần bản sao lưu tăng dần tối thứ Tư",
+        "Chỉ cần bản sao lưu đầy đủ ngày Chủ Nhật",
+        "Bản sao lưu đầy đủ Chủ Nhật cộng thêm các bản tăng dần thứ Hai, thứ Ba, thứ Tư",
+        "Chỉ cần tệp nhật ký hoạt động"
+      ],
+      answer: 2,
+      explanation: "Sao lưu tăng dần chỉ chứa phần thay đổi sau lần sao lưu gần nhất, nên cần bản đầy đủ gốc (Chủ Nhật) nối tiếp đủ các bản tăng dần đến thứ Tư."
+    },
+
+    // ==================== NÂNG CẤP HIỂU & VẬN DỤNG - TIN HỌC 10 ====================
+    {
+      id: "H-08-11", grade: "10", lesson: "08", level: "H",
+      question: "Trong một phòng thực hành Tin học có 40 máy tính nối dây vào một thiết bị trung tâm để chia sẻ tệp nội bộ, sau đó thiết bị này nối với một thiết bị khác để ra Internet. Hai thiết bị mạng đó lần lượt là gì?",
+      options: [
+        "Máy in và Máy chủ",
+        "Switch (bộ chuyển mạch) và Router (bộ định tuyến)",
+        "Bàn phím và Chuột",
+        "Cáp quang và Ổ cứng"
+      ],
+      answer: 1,
+      explanation: "Switch dùng kết nối các thiết bị trong cùng mạng LAN phòng máy; Router dùng kết nối mạng LAN ra mạng khác / Internet."
+    },
+    {
+      id: "V-08-12", grade: "10", lesson: "08", level: "V",
+      question: "Một nông trại lắp cảm biến độ ẩm đất tự động gửi dữ liệu lên điện thoại của chủ vườn qua Wi-Fi để bật máy bơm từ xa. Hệ thống này ứng dụng trực tiếp công nghệ nào?",
+      options: [
+        "Mạng LAN ngoại tuyến",
+        "Internet vạn vật (IoT) kết hợp mạng máy tính",
+        "Phần mềm soạn thảo văn bản",
+        "Sao lưu tăng dần"
+      ],
+      answer: 1,
+      explanation: "Các cảm biến và thiết bị vật lý gắn kết nối mạng để thu thập, truyền dữ liệu và điều khiển từ xa là ứng dụng điển hình của IoT."
+    },
+    {
+      id: "H-09-11", grade: "10", lesson: "09", level: "H",
+      question: "Bạn nhận được tin nhắn: 'Tài khoản của bạn sẽ bị khóa sau 15 phút, bấm ngay vào link http://faceb00k-xacminh.xyz để xác nhận mật khẩu'. Dấu hiệu nào chứng tỏ đây là lừa đảo (Phishing)?",
+      options: [
+        "Tên miền giả mạo (chữ 'o' thành số '0', đuôi .xyz) và tạo áp lực tâm lý thúc giục gấp",
+        "Tin nhắn gửi vào ban ngày",
+        "Đường link bắt đầu bằng chữ http",
+        "Tin nhắn có nhắc đến thời gian 15 phút"
+      ],
+      answer: 0,
+      explanation: "Kẻ gian thường dùng tên miền na ná tên thật (faceb00k) và hù dọa khóa tài khoản gấp để nạn nhân mất bình tĩnh."
+    },
+    {
+      id: "V-09-12", grade: "10", lesson: "09", level: "V",
+      question: "Nếu lỡ tải về và chạy một tệp lạ nghi chứa mã độc trên máy tính đang kết nối mạng trường, hành động xử lý đúng nhất ngay lúc đó là gì?",
+      options: [
+        "Gửi tệp đó cho bạn bè kiểm tra giúp",
+        "Ngắt kết nối mạng (Wi-Fi/dây mạng) để tránh lây lan và báo ngay cho giáo viên / bộ phận kỹ thuật",
+        "Tắt màn hình nhưng vẫn để máy chạy bình thường",
+        "Đăng nhập ngay vào tất cả tài khoản ngân hàng và mạng xã hội"
+      ],
+      answer: 1,
+      explanation: "Ngắt mạng giúp cô lập mã độc không lây sang các máy khác trong mạng LAN, sau đó báo bộ phận kỹ thuật xử lý."
+    },
+    {
+      id: "H-16-31", grade: "10", lesson: "16", level: "H",
+      question: "Khi chạy dòng lệnh sau trong Python, kết quả là gì?",
+      code: 'Print("Xin chao")',
+      options: [
+        "In ra màn hình: Xin chao",
+        "In ra màn hình: \"Xin chao\"",
+        "Báo lỗi NameError vì Python phân biệt chữ hoa chữ thường (lệnh đúng là print)",
+        "Không in gì cả và cũng không báo lỗi"
+      ],
+      answer: 2,
+      explanation: "Python phân biệt chữ hoa và chữ thường; tên hàm chuẩn là print() viết thường hoàn toàn."
+    },
+    {
+      id: "V-16-32", grade: "10", lesson: "16", level: "V",
+      question: "Đoạn lệnh Python sau in ra kết quả nào trên màn hình?",
+      code: 'print(10 // 3, 10 / 2)',
+      options: [
+        "3 5",
+        "3 5.0",
+        "3.33 5.0",
+        "1 5.0"
+      ],
+      answer: 1,
+      explanation: "10 // 3 chia lấy phần nguyên được 3; 10 / 2 chia thực luôn trả về float 5.0."
+    },
+    {
+      id: "H-17-41", grade: "10", lesson: "17", level: "H",
+      question: "Trong các tên biến sau đây, tên biến nào ĐÚNG quy tắc đặt tên trong Python?",
+      options: [
+        "10a7_diem",
+        "diem-tin-hoc",
+        "diem_tin_10",
+        "class"
+      ],
+      answer: 2,
+      explanation: "Tên biến không được bắt đầu bằng số (loại 10a7_diem), không chứa dấu gạch ngang '-' (loại diem-tin-hoc), không trùng từ khóa (loại class)."
+    },
+    {
+      id: "V-17-42", grade: "10", lesson: "17", level: "V",
+      question: "Kết quả in ra của đoạn chương trình Python sau là bao nhiêu?",
+      code: "a = 4\nb = a + 2\na = b * 2\nprint(a + b)",
+      options: [
+        "10",
+        "14",
+        "18",
+        "20"
+      ],
+      answer: 2,
+      explanation: "a = 4 -> b = 6 -> a được gán lại bằng 6 * 2 = 12 -> a + b = 12 + 6 = 18."
+    },
+    {
+      id: "H-18-51", grade: "10", lesson: "18", level: "H",
+      question: "Một học sinh viết đoạn mã sau và lần lượt nhập từ bàn phím số 3 rồi số 4. Kết quả in ra màn hình là gì?",
+      code: "a = input()\nb = input()\nprint(a + b)",
+      options: [
+        "7",
+        "34",
+        "3 + 4",
+        "Báo lỗi ValueError"
+      ],
+      answer: 1,
+      explanation: "Vì quên ép kiểu int(), a là xâu '3' và b là xâu '4'. Phép + giữa hai xâu sẽ nối thành '34'."
+    },
+    {
+      id: "V-18-52", grade: "10", lesson: "18", level: "V",
+      question: "Cho biến s = \"7.5\". Muốn chuyển s thành số nguyên 7 mà không bị báo lỗi ValueError, ta viết biểu thức nào?",
+      options: [
+        "int(s)",
+        "str(int(s))",
+        "int(float(s))",
+        "float(s)"
+      ],
+      answer: 2,
+      explanation: "int(\"7.5\") sẽ báo lỗi; cần chuyển sang số thực float(\"7.5\") = 7.5 trước rồi mới dùng int(7.5) = 7."
     }
   ],
 
