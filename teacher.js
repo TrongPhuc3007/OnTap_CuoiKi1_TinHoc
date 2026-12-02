@@ -132,16 +132,19 @@
     if (!shown.length) {
       tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Không có dữ liệu phù hợp.</td></tr>`;
     } else {
-      tbody.innerHTML = shown.map((l) => `
-        <tr>
+      tbody.innerHTML = shown.map((l) => {
+        const isCheating = String(l.mode).includes("⚠️");
+        return `
+        <tr style="${isCheating ? "background:#fef2f2;" : ""}">
           <td><strong>${escapeHtml(l.name)}</strong></td>
           <td>${escapeHtml(l.className)}</td>
           <td>Tin ${escapeHtml(String(l.grade))}</td>
-          <td>${escapeHtml(l.mode)}</td>
+          <td>${isCheating ? `<span style="color:#dc2626; font-weight:700;">🚨 ${escapeHtml(l.mode)}</span>` : escapeHtml(l.mode)}</td>
           <td><strong>${escapeHtml(String(l.score))}</strong></td>
           <td>${l.accuracy}%</td>
           <td><small>${escapeHtml(l.time)}</small></td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("");
     }
 
     $("#inp-sheet-url").value = getSheetUrl();
@@ -368,4 +371,34 @@
   });
 
   if (state.teacherAuthed) showDashboard();
+
+  // Hiệu ứng tuyết rơi mùa Giáng Sinh
+  (function initSnowfall() {
+    const canvas = document.getElementById("snow-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let w = (canvas.width = window.innerWidth);
+    let h = (canvas.height = window.innerHeight);
+    window.addEventListener("resize", () => {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    });
+    const flakes = Array.from({ length: 36 }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: 1.5 + Math.random() * 2.8, vy: 0.5 + Math.random() * 1,
+      vx: (Math.random() - 0.5) * 0.4, a: 0.35 + Math.random() * 0.4
+    }));
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      flakes.forEach((f) => {
+        f.y += f.vy; f.x += f.vx;
+        if (f.y > h) { f.y = -6; f.x = Math.random() * w; }
+        if (f.x > w) f.x = 0; if (f.x < 0) f.x = w;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.a})`; ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
 })();

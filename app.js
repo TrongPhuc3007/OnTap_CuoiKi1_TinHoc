@@ -1635,33 +1635,62 @@
       }
     });
 
+    ["copy", "cut", "selectstart", "dragstart"].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        if (inActiveTest() && e.target.tagName !== "TEXTAREA") {
+          e.preventDefault();
+        }
+      });
+    });
+
     document.addEventListener("keydown", (e) => {
       if (!inActiveTest()) return;
       const k = e.key.toLowerCase();
       if (
         e.key === "F12" ||
         (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(k)) ||
-        (e.ctrlKey && ["u", "c"].includes(k))
+        (e.ctrlKey && ["u", "c", "x", "a", "p"].includes(k))
       ) {
         e.preventDefault();
-        showCheatToast("⚠️ Chức năng copy / kiểm tra mã nguồn bị khóa khi đang làm bài!");
+        showCheatToast("⚠️ Chức năng copy / in / kiểm tra mã nguồn bị khóa khi đang làm bài!");
       }
     });
 
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden || !inActiveTest()) return;
+    let lastCheatAt = 0;
+    function handleLeaveScreen() {
+      if (!inActiveTest()) return;
+      const now = Date.now();
+      if (now - lastCheatAt < 800) return; // Tránh đếm trùng visibilitychange + blur
+      lastCheatAt = now;
       cheatWarnings++;
+
       if ($("#view-quiz").classList.contains("active") && session.mode === "speed") {
         if (cheatWarnings >= 2) {
-          showCheatToast("🚫 Phát hiện rời tab nhiều lần — Lượt Đấu Trường Tốc Độ đã tự động kết thúc!");
+          session.score = 0; // Hủy điểm lượt gian lận để không leo Top
+          showCheatToast("🚫 Vi phạm rời màn hình 2 lần — Lượt Tốc Độ bị hủy (0đ)!");
           finishMcqSession();
         } else {
-          showCheatToast("⚠️ Cảnh báo (1/2): Không chuyển tab khi đang Đấu Trường Tốc Độ!");
+          session.streak = 0;
+          session.timeLeft = Math.max(1, session.timeLeft - 5);
+          $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
+          showCheatToast("⚠️ Cảnh báo (1/2): Rời màn hình bị trừ -5s và mất Combo!");
+        }
+      } else if ($("#view-exam").classList.contains("active")) {
+        if (cheatWarnings >= 3) {
+          showCheatToast("🚫 Rời màn hình 3 lần — Hệ thống tự động nộp bài thi!");
+          submitMockExam();
+        } else {
+          showCheatToast(`⚠️ Cảnh báo Thi Thử (${cheatWarnings}/3): Không rời màn hình khi đang thi!`);
         }
       } else {
-        showCheatToast(`⚠️ Cảnh báo chống gian lận: Đã ghi nhận rời tab (${cheatWarnings} lần)!`);
+        showCheatToast(`⚠️ Cảnh báo chống gian lận: Đã ghi nhận rời màn hình (${cheatWarnings} lần)!`);
       }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) handleLeaveScreen();
     });
+    window.addEventListener("blur", handleLeaveScreen);
   }
 
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
