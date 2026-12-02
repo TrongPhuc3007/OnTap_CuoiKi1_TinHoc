@@ -1079,3 +1079,88 @@ body {
   border-color: #a7f3d0;
   color: #065f46;
 }
+
+/* POLISHED ALIGNMENT & TEACHER PAGE LAYOUT */
+.centered-view {
+  min-height: calc(100vh - 140px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+.centered-view .login-card {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.full-width {
+  max-width: none !important;
+  margin: 0 !important;
+  width: 100%;
+}
+
+/* 4 chế độ chơi luôn chia đều 2x2 hoặc 4 cột đều nhau, tránh bị lẻ 3+1 */
+@media (min-width: 960px) {
+  .modes-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 600px) and (max-width: 959px) {
+  .modes-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.teacher-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.t-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.t-stat-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.t-stat-card strong {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+@media (max-width: 720px) {
+  .topbar-inner {
+    justify-content: center;
+    text-align: center;
+  }
+  .topbar-stats {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .hero-card {
+    padding: 22px 18px;
+  }
+  .hero-actions {
+    width: 100%;
+  }
+  .hero-actions .btn {
+    width: 100%;
+  }
+}

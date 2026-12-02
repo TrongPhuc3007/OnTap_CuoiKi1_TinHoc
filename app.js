@@ -1096,69 +1096,6 @@
     }
   }
 
-  function renderTeacherDashboard() {
-    const classes = Array.from(new Set(state.logs.map((l) => l.className).filter(Boolean)));
-    const sel = $("#teacher-filter-class");
-    const currentFilter = sel.value || "ALL";
-    sel.innerHTML = `<option value="ALL">Tất cả lớp (${state.logs.length})</option>` +
-      classes.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-    if (classes.includes(currentFilter)) sel.value = currentFilter;
-
-    const filtered = sel.value === "ALL" ? state.logs : state.logs.filter((l) => l.className === sel.value);
-    const tbody = $("#teacher-logs-body");
-    if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Chưa có dữ liệu làm bài nào.</td></tr>`;
-    } else {
-      tbody.innerHTML = filtered
-        .map(
-          (l) => `
-        <tr>
-          <td><strong>${escapeHtml(l.name)}</strong></td>
-          <td>${escapeHtml(l.className)}</td>
-          <td>Tin ${escapeHtml(String(l.grade))}</td>
-          <td>${escapeHtml(l.mode)}</td>
-          <td><strong>${escapeHtml(String(l.score))}</strong></td>
-          <td>${l.accuracy}%</td>
-          <td><small>${escapeHtml(l.time)}</small></td>
-        </tr>`
-        )
-        .join("");
-    }
-
-    $("#inp-sheet-url").value = state.sheetUrl || "";
-    $("#sheet-status-msg").textContent = state.sheetUrl
-      ? "✅ Đang bật đồng bộ Google Sheets."
-      : "Chưa gắn link Google Sheets (hiện chỉ lưu trên máy này).";
-
-    renderTeacherRoster();
-  }
-
-  function renderTeacherRoster() {
-    const rosters = window.CLASS_ROSTERS || {};
-    const clsSel = $("#teacher-roster-class");
-    if (!clsSel) return;
-    if (!clsSel.options.length) {
-      Object.keys(rosters).forEach((cls) => {
-        const opt = document.createElement("option");
-        opt.value = cls;
-        opt.textContent = `Lớp ${cls} (${rosters[cls].students.length} HS)`;
-        clsSel.appendChild(opt);
-      });
-    }
-    const cls = clsSel.value;
-    const info = rosters[cls];
-    if (!info) return;
-    const doneNames = new Set(state.logs.filter((l) => l.className === cls).map((l) => l.name));
-    const doneCount = info.students.filter((s) => doneNames.has(s.name)).length;
-    $("#teacher-roster-summary").textContent = `Đã có ${doneCount} / ${info.students.length} học sinh lớp ${cls} hoàn thành ít nhất 1 lượt ôn tập trên máy này.`;
-    $("#teacher-roster-grid").innerHTML = info.students
-      .map((s, i) => {
-        const isDone = doneNames.has(s.name);
-        return `<div class="roster-chip ${isDone ? "done" : ""}"><span>${i + 1}. ${escapeHtml(s.name)}</span><span>${isDone ? "✅" : "⏳"}</span></div>`;
-      })
-      .join("");
-  }
-
   // Pure-JS SHA-256 (works on both file:// and https://)
   function sha256(ascii) {
     function rightRotate(v, amount) { return (v >>> amount) | (v << (32 - amount)); }
@@ -1206,33 +1143,6 @@
       hash[6] = (hash[6] + g) | 0; hash[7] = (hash[7] + h) | 0;
     }
     return hash.map((h) => ("00000000" + (h >>> 0).toString(16)).slice(-8)).join("");
-  }
-
-  function exportLogsCsv() {
-    if (!state.logs.length) {
-      alert("Chưa có dữ liệu để xuất!");
-      return;
-    }
-    const header = ["Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng (%)", "Thời gian"];
-    const rows = state.logs.map((l) => [
-      l.name,
-      l.className,
-      `Tin ${l.grade}`,
-      l.mode,
-      l.score,
-      l.accuracy,
-      l.time
-    ]);
-    const csvContent =
-      "\uFEFF" +
-      [header, ...rows]
-        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `KetQua_OnTap_TinHoc_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
   }
 
   function initAuthAndTeacher() {
@@ -1313,30 +1223,6 @@
       showView("login");
     });
 
-    $("#btn-teacher-nav").addEventListener("click", () => {
-      if (state.teacherAuthed) {
-        showView("teacher");
-        renderTeacherDashboard();
-      } else {
-        showView("login");
-        $$("#login-tab-switcher .grade-pill").forEach((b) =>
-          b.classList.toggle("active", b.dataset.ltab === "teacher")
-        );
-        $("#form-student-login").style.display = "none";
-        $("#form-teacher-login").style.display = "flex";
-      }
-    });
-
-    $$("#login-tab-switcher .grade-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        $$("#login-tab-switcher .grade-pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const isStudent = btn.dataset.ltab === "student";
-        $("#form-student-login").style.display = isStudent ? "flex" : "none";
-        $("#form-teacher-login").style.display = isStudent ? "none" : "flex";
-      });
-    });
-
     $("#form-student-login").addEventListener("submit", (e) => {
       e.preventDefault();
       const errEl = $("#student-login-err");
@@ -1368,62 +1254,6 @@
       saveState();
       showView("home");
       renderHome();
-    });
-
-    $("#form-teacher-login").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const pass = $("#inp-teacher-pass").value;
-      if (pass === state.teacherPass) {
-        state.teacherAuthed = true;
-        saveState();
-        $("#inp-teacher-pass").value = "";
-        showView("teacher");
-        renderTeacherDashboard();
-      } else {
-        alert("Sai mật khẩu Giáo viên!");
-      }
-    });
-
-    $("#btn-teacher-logout").addEventListener("click", () => {
-      state.teacherAuthed = false;
-      saveState();
-      showView("home");
-      renderHome();
-    });
-
-    $("#teacher-filter-class").addEventListener("change", renderTeacherDashboard);
-    $("#teacher-roster-class").addEventListener("change", renderTeacherRoster);
-    $("#btn-export-csv").addEventListener("click", exportLogsCsv);
-    $("#btn-clear-logs").addEventListener("click", () => {
-      if (confirm("Xóa toàn bộ nhật ký làm bài trên máy này?")) {
-        state.logs = [];
-        saveState();
-        renderTeacherDashboard();
-      }
-    });
-
-    $("#btn-save-sheet-url").addEventListener("click", () => {
-      state.sheetUrl = $("#inp-sheet-url").value.trim();
-      saveState();
-      renderTeacherDashboard();
-      alert("Đã lưu cấu hình Google Sheets!");
-    });
-
-    $("#btn-copy-script").addEventListener("click", () => {
-      navigator.clipboard?.writeText($("#apps-script-code").textContent);
-      alert("Đã copy mã Google Apps Script!");
-    });
-
-    $("#btn-change-pass").addEventListener("click", () => {
-      const np = $("#inp-new-teacher-pass").value.trim();
-      if (np.length < 4) {
-        alert("Mật khẩu mới cần ít nhất 4 ký tự!");
-        return;
-      }
-      state.teacherPass = np;
-      $("#inp-new-teacher-pass").value = "";
-      saveState();
-      alert("Đã đổi mật khẩu Giáo viên thành công!");
     });
 
     if (!state.user.name) {
