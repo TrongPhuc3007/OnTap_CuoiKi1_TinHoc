@@ -257,6 +257,8 @@
     }).join("");
   }
 
+  let showAllEventRanking = false;
+
   function renderEventRanking() {
     const tbody = $("#teacher-event-ranking");
     if (!tbody) return;
@@ -284,11 +286,21 @@
       if (pts > agg[key].total) agg[key].total = pts;
     });
     const list = Object.values(agg).sort((a, b) => b.total - a.total);
+    const infoEl = $("#teacher-event-info");
+    const toggleBtn = $("#btn-toggle-all-event");
     if (!list.length) {
       tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">Chưa có dữ liệu Đấu Trường Tốc Độ${selectedCls !== "ALL" ? ` cho lớp ${escapeHtml(selectedCls)}` : ""}.</td></tr>`;
+      if (infoEl) infoEl.textContent = "";
+      if (toggleBtn) toggleBtn.style.display = "none";
       return;
     }
-    tbody.innerHTML = list.map((item, idx) => {
+    const shown = showAllEventRanking ? list : list.slice(0, 20);
+    if (infoEl) infoEl.textContent = `Đang hiển thị Top ${shown.length} / ${list.length} học sinh.`;
+    if (toggleBtn) {
+      toggleBtn.style.display = list.length > 20 ? "inline-flex" : "none";
+      toggleBtn.textContent = showAllEventRanking ? "Thu gọn (Top 20)" : `Xem tất cả (${list.length} HS)`;
+    }
+    tbody.innerHTML = shown.map((item, idx) => {
       const reached = item.total >= 15000;
       const rankBadge = selectedCls === "ALL"
         ? (idx === 0 ? "🥇 Top 1 (70K)" : idx === 1 ? "🥈 Top 2 (50K)" : idx === 2 ? "🥉 Top 3 (30K)" : `#${idx + 1}`)
@@ -404,6 +416,10 @@
   $("#teacher-roster-class").addEventListener("change", renderRoster);
   $("#teacher-roster-sort")?.addEventListener("change", renderRoster);
   $("#teacher-event-class")?.addEventListener("change", renderEventRanking);
+  $("#btn-toggle-all-event")?.addEventListener("click", () => {
+    showAllEventRanking = !showAllEventRanking;
+    renderEventRanking();
+  });
   $("#btn-export-csv").addEventListener("click", exportCsv);
   $("#btn-export-preevent")?.addEventListener("click", () => {
     const list = getPreEventList();
