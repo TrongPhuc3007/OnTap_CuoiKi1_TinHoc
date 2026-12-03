@@ -498,9 +498,12 @@
     lbList.innerHTML = html;
   }
 
+  let lastLocalSpeedUpdateAt = 0;
+
   async function fetchOnlineLeaderboard() {
     const url = state.sheetUrl || DEFAULT_SHEET_URL;
     if (!url) return;
+    const reqStartedAt = Date.now();
     try {
       const res = await fetch(url);
       if (!res.ok) return;
@@ -539,7 +542,10 @@
         state.leaderboard[state.grade] = onlineLb.slice(0, 10);
         if (state.user.name) {
           const myKey = `${state.user.name} (${state.user.className})`;
-          state.speedTotal = totals[myKey] || 0;
+          const sheetBest = totals[myKey] || 0;
+          state.speedTotal = lastLocalSpeedUpdateAt > reqStartedAt
+            ? Math.max(state.speedTotal || 0, sheetBest)
+            : sheetBest;
           const myIdx = onlineLb.findIndex((x) => x.name === myKey);
           state.myRankInfo = {
             rank: myIdx >= 0 ? myIdx + 1 : 0,
@@ -901,6 +907,7 @@
     }
     state.xp += earnedXp;
     if (session.mode === "speed") {
+      lastLocalSpeedUpdateAt = Date.now();
       state.speedTotal = Math.max(state.speedTotal || 0, session.score);
       if (state.user.name) {
         const lb = state.leaderboard[state.grade] || [];
@@ -2113,11 +2120,10 @@
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify(entry)
         }).catch(() => {
-          if (retriesLeft > 0) setTimeout(() => sendPost(retriesLeft - 1), 2500);
+          if (retriesLeft > 0) setTimeout(() => sendPost(retriesLeft - 1), 2000);
         });
       };
-      // Trễ ngẫu nhiên 0-1.8s để tránh nghẽn khi cả 8 lớp nộp bài cùng lúc
-      setTimeout(() => sendPost(2), Math.floor(Math.random() * 1800));
+      sendPost(2);
     }
   }
 
