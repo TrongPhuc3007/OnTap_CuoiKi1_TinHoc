@@ -718,6 +718,9 @@
 
     showView("quiz");
     updateArenaPowerups();
+    if ($("#btn-finish-quiz-now")) {
+      $("#btn-finish-quiz-now").style.display = (mode === "speed" || mode === "survival") ? "inline-flex" : "none";
+    }
     $("#quiz-timer").style.display = (mode === "speed" || mode === "survival") ? "inline-block" : "none";
     if (mode === "survival") {
       $("#quiz-timer").textContent = "❤️❤️❤️";
@@ -1422,8 +1425,19 @@
     });
 
     $("#btn-quit-quiz").addEventListener("click", () => {
+      if (session.timerId) {
+        clearInterval(session.timerId);
+        session.timerId = null;
+      }
+      exitFullscreenSafe();
       showView("home");
       renderHome();
+    });
+
+    $("#btn-finish-quiz-now")?.addEventListener("click", () => {
+      if (confirm(`Bạn chắc chắn muốn kết thúc ngay và chốt ${session.score.toLocaleString("vi-VN")} điểm không?`)) {
+        finishMcqSession();
+      }
     });
 
     $("#btn-next-question").addEventListener("click", () => {
