@@ -264,6 +264,10 @@ function doPost(e) {
       props.setProperty("UNBANS_JSON", JSON.stringify(unbans));
       return ContentService.createTextOutput("OK");
     }
+    var maintObj = JSON.parse(PropertiesService.getScriptProperties().getProperty("MAINT_JSON") || '{"maintenance":false}');
+    if (maintObj.maintenance) {
+      return ContentService.createTextOutput("SERVER_MAINTENANCE");
+    }
     if (!data.name || data.name === "Khách" || !data.className || !isValidMode(data.mode)) {
       return ContentService.createTextOutput("REJECTED_INVALID");
     }

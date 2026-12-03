@@ -784,7 +784,10 @@
     saveState();
   }
 
+  let isMaintenanceActive = false;
+
   function startMcqSession(mode, questions) {
+    if (isMaintenanceActive && state.user.username !== "ADMIN") return;
     if (mode === "speed") {
       const ban = getActiveBanInfo();
       if (ban) {
@@ -1165,6 +1168,7 @@
   }
 
   function startMockExam() {
+    if (isMaintenanceActive && state.user.username !== "ADMIN") return;
     cheatWarnings = 0;
     const gradeMcq = shuffle(DATA.mcq.filter((q) => q.grade === state.grade)).slice(0, 18).map(shuffleMcqItem);
     const gradeTf = shuffle(DATA.trueFalse.filter((q) => q.grade === state.grade)).slice(0, 4);
@@ -1879,14 +1883,20 @@
     function updateGate() {
       const now = Date.now();
       if ((now >= EVENT_START_MS && !remoteMaint) || adminBypass) {
+        isMaintenanceActive = false;
         overlay.style.display = "none";
         return;
       }
       if (state.user.name && state.user.username !== "ADMIN") {
         state.user = { name: "", className: "", username: "" };
         clearTimers();
+        if (blurGraceTimer) { clearTimeout(blurGraceTimer); blurGraceTimer = null; }
+        try { document.getElementById("bgm-audio")?.pause(); } catch {}
+        exitFullscreenSafe();
         saveState();
+        showView("login");
       }
+      isMaintenanceActive = remoteMaint && !adminBypass;
       overlay.style.display = "flex";
       if (remoteMaint) {
         cdEl.textContent = remoteMsg || "🛠️ Hệ thống đang bảo trì tạm thời!";
@@ -1947,7 +1957,7 @@
     updateGate();
     checkRemoteStatus();
     setInterval(updateGate, 1000);
-    setInterval(checkRemoteStatus, 30000);
+    setInterval(checkRemoteStatus, 10000);
 
     document.getElementById("btn-maint-admin")?.addEventListener("click", () => {
       const pass = prompt("Nhập mật khẩu ADMIN để vào quan sát giao diện:");
@@ -2223,7 +2233,7 @@
 
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
   function recordResultLog(mode, score, accuracy) {
-    if (state.user.username === "ADMIN" || !state.user.name) return; // Tài khoản quan sát hoặc chưa đăng nhập không ghi lên Sheet
+    if (state.user.username === "ADMIN" || !state.user.name || isMaintenanceActive) return; // Tài khoản quan sát, chưa đăng nhập hoặc đang bảo trì không ghi lên Sheet
     const ts = Date.now();
     const entry = {
       name: state.user.name || "Khách",
