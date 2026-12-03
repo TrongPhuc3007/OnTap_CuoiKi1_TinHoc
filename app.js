@@ -70,6 +70,12 @@
     state.logs = [];
     saveState();
   }
+  if (!state.maxModeMigrated) {
+    state.maxModeMigrated = true;
+    state.speedTotal = 0;
+    state.leaderboard = { "11": [], "10": [] };
+    saveState();
+  }
 
   // Active session state
   let session = {
@@ -523,10 +529,18 @@
           }
         }
         saveState();
-        renderCurrentLeaderboard();
+        if ($("#view-home")?.classList.contains("active")) {
+          renderHome();
+        } else {
+          renderCurrentLeaderboard();
+        }
       } else if (classLb.length) {
         saveState();
-        renderCurrentLeaderboard();
+        if ($("#view-home")?.classList.contains("active")) {
+          renderHome();
+        } else {
+          renderCurrentLeaderboard();
+        }
       }
     } catch {}
   }
