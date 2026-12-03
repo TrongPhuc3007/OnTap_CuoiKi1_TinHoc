@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261202_4" />
+  <link rel="stylesheet" href="styles.css?v=20261203_1" />
 </head>
 <body>
   <canvas id="snow-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"></canvas>
@@ -78,12 +78,44 @@
   <main class="container">
     <!-- ==================== VIEW: HOME ==================== -->
     <section id="view-home" class="view active">
-      <div class="event-banner" id="event-banner">
-        <div class="event-banner-left">
-          <span class="event-pill">🎄 SỰ KIỆN MÙA ĐÔNG (03/12 – 13/12)</span>
-          <span class="event-desc">Đạt <strong>15.000đ Tốc Độ</strong> = 1 cột 10đ TX • <strong>🥇 Top 1:</strong> Ly 70K • <strong>🥈 Top 2:</strong> Ly 50K • <strong>🥉 Top 3:</strong> Ly 30K!</span>
+      <div class="event-banner event-showcase" id="event-banner">
+        <div class="event-showcase-top">
+          <div>
+            <span class="event-pill">🎄 SỰ KIỆN MÙA ĐÔNG (03/12 – 13/12/2026)</span>
+            <h2 class="event-showcase-title">🏆 ĐUA TOP ĐẤU TRƯỜNG TIN HỌC — SĂN QUÀ KHỦNG</h2>
+          </div>
+          <div class="event-countdown" id="event-countdown">⏳ Đang tải...</div>
         </div>
-        <div class="event-countdown" id="event-countdown">⏳ Đang tải...</div>
+        <div class="prize-grid">
+          <div class="prize-card prize-tx">
+            <span class="prize-icon">🎯</span>
+            <div>
+              <small>Mốc 15.000đ + 100% bài</small>
+              <strong>1 Cột Điểm 10 TX</strong>
+            </div>
+          </div>
+          <div class="prize-card prize-1">
+            <span class="prize-icon">🥇</span>
+            <div>
+              <small>Giải Nhất (Top 1)</small>
+              <strong>Ly Nước 70.000đ</strong>
+            </div>
+          </div>
+          <div class="prize-card prize-2">
+            <span class="prize-icon">🥈</span>
+            <div>
+              <small>Giải Nhì (Top 2)</small>
+              <strong>Ly Nước 50.000đ</strong>
+            </div>
+          </div>
+          <div class="prize-card prize-3">
+            <span class="prize-icon">🥉</span>
+            <div>
+              <small>Giải Ba (Top 3)</small>
+              <strong>Ly Nước 30.000đ</strong>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="hero-card">

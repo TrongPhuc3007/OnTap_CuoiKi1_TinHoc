@@ -1851,3 +1851,84 @@ body {
   min-width: 0;
   text-overflow: ellipsis;
 }
+
+/* ==================== BIG EVENT PRIZE SHOWCASE BANNER ==================== */
+.event-showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  box-shadow: 0 16px 32px -10px rgba(153, 27, 27, 0.42);
+}
+
+.event-showcase-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.event-showcase-title {
+  font-size: 1.32rem;
+  font-weight: 800;
+  margin-top: 6px;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.prize-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.prize-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(6px);
+}
+
+.prize-card.prize-1 {
+  background: linear-gradient(135deg, rgba(253, 224, 71, 0.32), rgba(245, 158, 11, 0.28));
+  border-color: #fde047;
+  box-shadow: 0 6px 16px rgba(253, 224, 71, 0.22);
+}
+
+.prize-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.prize-card small {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.9;
+  font-weight: 600;
+}
+
+.prize-card strong {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .prize-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .prize-grid {
+    grid-template-columns: 1fr;
+  }
+}
