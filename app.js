@@ -650,7 +650,25 @@
     $("#use-pu-shield").disabled = !pu.shield || shieldActive;
   }
 
+  function enterFullscreenSafe() {
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) {
+        el.requestFullscreen().catch(() => {});
+      }
+    } catch {}
+  }
+
+  function exitFullscreenSafe() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch {}
+  }
+
   function startMcqSession(mode, questions) {
+    if (mode === "speed") enterFullscreenSafe();
     cheatWarnings = 0;
     lastAnswerAt = 0;
     shieldActive = false;
@@ -878,6 +896,7 @@
     }
 
     showView("result");
+    exitFullscreenSafe();
     $("#res-emoji").textContent = acc >= 80 ? "🏆" : acc >= 50 ? "👏" : "💪";
     $("#res-title").textContent =
       session.mode === "speed" ? "Hết giờ Đấu Trường Tốc Độ!" : session.mode === "survival" ? "Kết thúc Sinh Tồn!" : acc >= 80 ? "Tuyệt vời!" : "Hoàn thành lượt ôn tập!";
@@ -1009,6 +1028,7 @@
   }
 
   function startMockExam() {
+    enterFullscreenSafe();
     cheatWarnings = 0;
     const gradeMcq = shuffle(DATA.mcq.filter((q) => q.grade === state.grade)).slice(0, 18).map(shuffleMcqItem);
     const gradeTf = shuffle(DATA.trueFalse.filter((q) => q.grade === state.grade)).slice(0, 4);
@@ -1228,6 +1248,7 @@
     launchConfetti();
 
     showView("result");
+    exitFullscreenSafe();
     $("#res-emoji").textContent = "📝";
     $("#res-title").textContent = "Đã nộp bài Thi Thử!";
     $("#res-subtitle").textContent = `Điểm Trắc nghiệm: ${mcqScore.toFixed(2)}đ • Điểm Đúng/Sai: ${tfScore.toFixed(2)}đ (Chưa tính 1.5đ Tự luận tự chấm).`;
@@ -1396,6 +1417,7 @@
         playTone("win");
         launchConfetti();
         showView("result");
+    exitFullscreenSafe();
         $("#res-emoji").textContent = acc >= 75 ? "🏆" : "👏";
         $("#res-title").textContent = "Hoàn thành luyện Đúng / Sai!";
         $("#res-subtitle").textContent = `Bạn đã hoàn thành ${tfSession.items.length} tình huống Đúng/Sai.`;
@@ -1846,6 +1868,116 @@
       if (document.hidden) handleLeaveScreen();
     });
     window.addEventListener("blur", handleLeaveScreen);
+
+    let wasFullscreen = false;
+    document.addEventListener("fullscreenchange", () => {
+      if (document.fullscreenElement) {
+        wasFullscreen = true;
+      } else if (wasFullscreen) {
+        wasFullscreen = false;
+        if (inActiveTest()) {
+          handleLeaveScreen();
+        }
+      }
+    });
+
+    initSingleTabGuard();
+  }
+
+  function initSingleTabGuard() {
+    const TAB_KEY = "tinHocReview_active_tab";
+    const TAB_ID = Math.random().toString(36).slice(2) + "_" + Date.now();
+    let locked = false;
+    let bc = null;
+
+    function showMultiTabLock() {
+      if (locked) return;
+      locked = true;
+      if (session && session.timerId) {
+        clearInterval(session.timerId);
+        session.timerId = null;
+      }
+      if (examSession && examSession.timerId) {
+        clearInterval(examSession.timerId);
+        examSession.timerId = null;
+      }
+      let overlay = document.getElementById("multi-tab-lock-overlay");
+      if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "multi-tab-lock-overlay";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.96);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;";
+        overlay.innerHTML = `
+          <div style="max-width:440px;background:#1e293b;border:2px solid #ef4444;border-radius:18px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+            <div style="font-size:2.6rem;margin-bottom:10px;">🚫</div>
+            <h2 style="margin:0 0 10px;color:#fca5a5;font-size:1.25rem;">Phát hiện đang mở nhiều tab cùng lúc!</h2>
+            <p style="margin:0 0 18px;color:#cbd5e1;font-size:0.95rem;line-height:1.5;">
+              Để đảm bảo công bằng khi ôn tập và đua Tốc Độ, hệ thống chỉ cho phép mở <strong>1 tab duy nhất</strong>.<br/>
+              Vui lòng đóng các tab khác rồi bấm nút bên dưới.
+            </p>
+            <button id="btn-retry-single-tab" class="btn btn-primary" style="width:100%;">🔄 Đã đóng tab khác — Thử lại</button>
+          </div>`;
+        document.body.appendChild(overlay);
+        document.getElementById("btn-retry-single-tab").addEventListener("click", () => {
+          window.location.reload();
+        });
+      }
+      overlay.style.display = "flex";
+    }
+
+    function writeHeartbeat() {
+      if (locked) return;
+      try {
+        localStorage.setItem(TAB_KEY, JSON.stringify({ tabId: TAB_ID, ts: Date.now() }));
+      } catch {}
+    }
+
+    try {
+      const existing = JSON.parse(localStorage.getItem(TAB_KEY) || "null");
+      if (existing && existing.tabId !== TAB_ID && Date.now() - existing.ts < 4500) {
+        showMultiTabLock();
+      }
+    } catch {}
+
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel("tinHocReview_tab_lock");
+        bc.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (!msg.tabId || msg.tabId === TAB_ID) return;
+          if (msg.type === "HELLO" && !locked) {
+            bc.postMessage({ type: "ALIVE", tabId: TAB_ID });
+          } else if (msg.type === "ALIVE") {
+            showMultiTabLock();
+          }
+        };
+        if (!locked) bc.postMessage({ type: "HELLO", tabId: TAB_ID });
+      } catch {}
+    }
+
+    if (!locked) writeHeartbeat();
+    const hbTimer = setInterval(() => {
+      if (!locked) writeHeartbeat();
+    }, 2000);
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === TAB_KEY && e.newValue && !locked) {
+        try {
+          const data = JSON.parse(e.newValue);
+          if (data && data.tabId && data.tabId !== TAB_ID && Date.now() - data.ts < 4500) {
+            showMultiTabLock();
+          }
+        } catch {}
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      clearInterval(hbTimer);
+      try {
+        const cur = JSON.parse(localStorage.getItem(TAB_KEY) || "null");
+        if (cur && cur.tabId === TAB_ID) localStorage.removeItem(TAB_KEY);
+      } catch {}
+      if (bc) bc.close();
+    });
   }
 
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
