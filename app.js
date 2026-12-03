@@ -464,6 +464,12 @@
     if ($("#pu-count-shield")) $("#pu-count-shield").textContent = pu.shield || 0;
   }
 
+  function maskScoreTop2(score) {
+    const s = String(Math.max(0, Math.floor(Number(score) || 0)));
+    if (s.length <= 2) return `${s} điểm`;
+    return `${s.slice(0, 2)}${"*".repeat(s.length - 2)} điểm`;
+  }
+
   function renderLeaderboardList(entries) {
     const lbList = $("#leaderboard-list");
     if (!lbList) return;
@@ -484,7 +490,7 @@
         <div class="lb-row">
           <span class="lb-rank" style="width:auto; min-width:110px;">${labels[i] || `#${i + 1}`}</span>
           <span class="lb-name">${cls ? `Lớp <strong>${escapeHtml(cls)}</strong> (Ẩn danh)` : "Thí sinh ẩn danh"}</span>
-          <span class="lb-score">🔒 Đã ẩn điểm</span>
+          <span class="lb-score">${maskScoreTop2(e.score)}</span>
         </div>`;
       })
       .join("");
