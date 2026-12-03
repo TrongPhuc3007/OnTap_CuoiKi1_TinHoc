@@ -148,6 +148,11 @@
               <select id="teacher-filter-class" class="filter-select">
                 <option value="ALL">Tất cả lớp</option>
               </select>
+              <select id="teacher-sort-log" class="filter-select">
+                <option value="newest">Sắp xếp: Mới nhất</option>
+                <option value="score_desc">Điểm: Cao → Thấp</option>
+                <option value="score_asc">Điểm: Thấp → Cao</option>
+              </select>
               <button class="btn btn-primary btn-sm" id="btn-sync-now">🔄 Đồng bộ</button>
               <button class="btn btn-success btn-sm" id="btn-export-csv">📥 Xuất Excel</button>
               <button class="btn btn-outline btn-sm" id="btn-clear-logs">🗑️</button>
@@ -269,6 +274,6 @@ function doGet() {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261203_6"></script>
+  <script src="teacher.js?v=20261203_7"></script>
 </body>
 </html>

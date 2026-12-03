@@ -102,6 +102,12 @@
     $("#btn-teacher-logout").style.display = "none";
   }
 
+  function parseLogScore(score) {
+    const firstPart = String(score ?? "").split("/")[0];
+    const num = parseFloat(firstPart.replace(/[^\d.-]/g, ""));
+    return Number.isFinite(num) ? num : 0;
+  }
+
   function renderDashboard() {
     const rosters = window.CLASS_ROSTERS || {};
     const classKeys = Object.keys(rosters);
@@ -121,8 +127,15 @@
     if (classes.includes(cur)) sel.value = cur;
 
     const q = ($("#teacher-search-log")?.value || "").trim().toLowerCase();
-    let filtered = sel.value === "ALL" ? state.logs : state.logs.filter((l) => l.className === sel.value);
+    let filtered = sel.value === "ALL" ? [...state.logs] : state.logs.filter((l) => l.className === sel.value);
     if (q) filtered = filtered.filter((l) => String(l.name).toLowerCase().includes(q));
+
+    const sortLogMode = $("#teacher-sort-log")?.value || "newest";
+    if (sortLogMode === "score_desc") {
+      filtered.sort((a, b) => parseLogScore(b.score) - parseLogScore(a.score));
+    } else if (sortLogMode === "score_asc") {
+      filtered.sort((a, b) => parseLogScore(a.score) - parseLogScore(b.score));
+    }
 
     const limit = showAllLogs ? filtered.length : 10;
     const shown = filtered.slice(0, limit);
@@ -322,6 +335,7 @@
   let showAllLogs = false;
 
   $("#teacher-filter-class").addEventListener("change", renderDashboard);
+  $("#teacher-sort-log")?.addEventListener("change", renderDashboard);
   $("#teacher-search-log")?.addEventListener("input", renderDashboard);
   $("#btn-toggle-all-logs")?.addEventListener("click", () => {
     showAllLogs = !showAllLogs;
