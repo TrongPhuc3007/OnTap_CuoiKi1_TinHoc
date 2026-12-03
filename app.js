@@ -644,6 +644,8 @@
 
   // ==================== MCQ & SPEED RUN ARENA ====================
   let cheatWarnings = 0;
+  let suppressAntiCheatUntil = 0;
+  let blurGraceTimer = null;
   let lastAnswerAt = 0;
 
   function showCheatToast(msg) {
@@ -923,8 +925,11 @@
       launchConfetti();
     }
 
+    if (blurGraceTimer) { clearTimeout(blurGraceTimer); blurGraceTimer = null; }
+    suppressAntiCheatUntil = Date.now() + 1500;
     showView("result");
     exitFullscreenSafe();
+    cheatWarnings = 0;
     $("#res-emoji").textContent = acc >= 80 ? "🏆" : acc >= 50 ? "👏" : "💪";
     $("#res-title").textContent =
       session.mode === "speed" ? "Hết giờ Đấu Trường Tốc Độ!" : session.mode === "survival" ? "Kết thúc Sinh Tồn!" : acc >= 80 ? "Tuyệt vời!" : "Hoàn thành lượt ôn tập!";
@@ -1275,8 +1280,11 @@
     playTone("win");
     launchConfetti();
 
+    if (blurGraceTimer) { clearTimeout(blurGraceTimer); blurGraceTimer = null; }
+    suppressAntiCheatUntil = Date.now() + 1500;
     showView("result");
     exitFullscreenSafe();
+    cheatWarnings = 0;
     $("#res-emoji").textContent = "📝";
     $("#res-title").textContent = "Đã nộp bài Thi Thử!";
     $("#res-subtitle").textContent = `Điểm Trắc nghiệm: ${mcqScore.toFixed(2)}đ • Điểm Đúng/Sai: ${tfScore.toFixed(2)}đ (Chưa tính 1.5đ Tự luận tự chấm).`;
@@ -1454,13 +1462,19 @@
         clearInterval(session.timerId);
         session.timerId = null;
       }
+      if (blurGraceTimer) { clearTimeout(blurGraceTimer); blurGraceTimer = null; }
+      cheatWarnings = 0;
+      suppressAntiCheatUntil = Date.now() + 1500;
       exitFullscreenSafe();
       showView("home");
       renderHome();
     });
 
     $("#btn-finish-quiz-now")?.addEventListener("click", () => {
-      if (confirm(`Bạn chắc chắn muốn kết thúc ngay và chốt ${session.score.toLocaleString("vi-VN")} điểm không?`)) {
+      suppressAntiCheatUntil = Date.now() + 10000;
+      const ok = confirm(`Bạn chắc chắn muốn kết thúc ngay và chốt ${session.score.toLocaleString("vi-VN")} điểm không?`);
+      suppressAntiCheatUntil = Date.now() + 1500;
+      if (ok) {
         finishMcqSession();
       }
     });
@@ -1480,8 +1494,11 @@
         recordResultLog("Đúng/Sai", `${tfSession.score}đ`, acc);
         playTone("win");
         launchConfetti();
-        showView("result");
+        if (blurGraceTimer) { clearTimeout(blurGraceTimer); blurGraceTimer = null; }
+    suppressAntiCheatUntil = Date.now() + 1500;
+    showView("result");
     exitFullscreenSafe();
+    cheatWarnings = 0;
         $("#res-emoji").textContent = acc >= 75 ? "🏆" : "👏";
         $("#res-title").textContent = "Hoàn thành luyện Đúng / Sai!";
         $("#res-subtitle").textContent = `Bạn đã hoàn thành ${tfSession.items.length} tình huống Đúng/Sai.`;
@@ -1901,20 +1918,23 @@
     function handleLeaveScreen() {
       if (!inActiveTest()) return;
       const now = Date.now();
-      if (now - lastCheatAt < 800) return; // Tránh đếm trùng visibilitychange + blur
+      if (now < suppressAntiCheatUntil) return;
+      if (now - lastCheatAt < 2500) return; // Tránh đếm trùng visibilitychange + blur + fullscreenchange
       lastCheatAt = now;
       cheatWarnings++;
 
       if ($("#view-quiz").classList.contains("active") && session.mode === "speed") {
-        if (cheatWarnings >= 2) {
-          session.score = 0; // Hủy điểm lượt gian lận để không leo Top
-          showCheatToast("🚫 Vi phạm rời màn hình 2 lần — Lượt Tốc Độ bị hủy (0đ)!");
+        if (cheatWarnings >= 3) {
+          session.score = 0; // Hủy điểm lượt gian lận sau 3 lần vi phạm
+          showCheatToast("🚫 Vi phạm rời màn hình 3 lần — Lượt Tốc Độ bị hủy (0đ)!");
           finishMcqSession();
-        } else {
+        } else if (cheatWarnings === 2) {
           session.streak = 0;
           session.timeLeft = Math.max(1, session.timeLeft - 5);
           $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
-          showCheatToast("⚠️ Cảnh báo (1/2): Rời màn hình bị trừ -5s và mất Combo!");
+          showCheatToast("⚠️ Cảnh báo (2/3): Rời màn hình bị trừ -5s và mất Combo!");
+        } else {
+          showCheatToast("⚠️ Cảnh báo (1/3): Vui lòng không rời màn hình khi đang làm bài!");
         }
       } else if ($("#view-exam").classList.contains("active")) {
         if (cheatWarnings >= 3) {
@@ -1929,9 +1949,32 @@
     }
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) handleLeaveScreen();
+      if (document.hidden) {
+        if (blurGraceTimer) { clearTimeout(blurGraceTimer); blurGraceTimer = null; }
+        handleLeaveScreen();
+      }
     });
-    window.addEventListener("blur", handleLeaveScreen);
+    window.addEventListener("blur", () => {
+      if (!inActiveTest() || Date.now() < suppressAntiCheatUntil) return;
+      if (document.hidden) {
+        handleLeaveScreen();
+        return;
+      }
+      // Nếu chỉ bấm nhầm ra ngoài / popup thông báo (< 2.5s), không phạt ngay
+      if (blurGraceTimer) clearTimeout(blurGraceTimer);
+      blurGraceTimer = setTimeout(() => {
+        blurGraceTimer = null;
+        if (!document.hasFocus() && inActiveTest() && Date.now() >= suppressAntiCheatUntil) {
+          handleLeaveScreen();
+        }
+      }, 2500);
+    });
+    window.addEventListener("focus", () => {
+      if (blurGraceTimer) {
+        clearTimeout(blurGraceTimer);
+        blurGraceTimer = null;
+      }
+    });
 
     let wasFullscreen = false;
     document.addEventListener("fullscreenchange", () => {
