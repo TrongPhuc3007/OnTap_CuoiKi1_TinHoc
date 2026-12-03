@@ -6,6 +6,7 @@
   const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
   // Mốc reset tự động cho sự kiện chính thức: 00h00p ngày 03/12/2026 (giờ VN)
   const EVENT_START_MS = new Date("2026-12-03T00:00:00+07:00").getTime();
+  const BAN_START_MS = new Date("2026-12-03T22:38:00+07:00").getTime();
   const EVENT_SEASON = "2026-12-03";
 
   function parseSheetTimeMs(val) {
@@ -516,7 +517,18 @@
     if (!url) return;
     const reqStartedAt = Date.now();
     try {
-      const res = await fetch(url);
+      const [res, stRes] = await Promise.all([
+        fetch(url),
+        fetch(`${url}?action=status&t=${Date.now()}`).catch(() => null)
+      ]);
+      if (stRes && stRes.ok) {
+        try {
+          const stData = await stRes.json();
+          if (stData && !Array.isArray(stData) && stData.unbans) {
+            state.unbansMap = stData.unbans;
+          }
+        } catch {}
+      }
       if (!res.ok) return;
       const rows = await res.json();
       if (!Array.isArray(rows)) return;
@@ -524,15 +536,21 @@
       // Take BEST single-round Speed Run score (MAX) across all 8 classes — prevents spam grinding
       const totals = {};
       const classTotals = {};
+      const myBanKey = state.user.name ? `${state.user.name} (${state.user.className})` : "";
+      const myUnbanKey = state.user.name ? `${state.user.name}__${state.user.className}` : "";
+      const myUnbanAt = Number((state.unbansMap && myUnbanKey && state.unbansMap[myUnbanKey]) || 0);
+      const minBanMs = Math.max(BAN_START_MS, myUnbanAt);
       let sheetBotCount = 0;
       let latestBotMs = 0;
       rows.forEach((r) => {
         if (!isValidSheetRow(r)) return;
         if (!isCurrentSeasonRow(r.time)) return;
-        if (state.user.name && r.name === state.user.name && r.className === state.user.className && String(r.mode).includes("Tool/Auto-click")) {
-          sheetBotCount++;
+        if (state.user.name && `${r.name} (${r.className})` === myBanKey && String(r.mode).includes("Tool/Auto-click")) {
           const tMs = parseSheetTimeMs(r.time);
-          if (tMs > latestBotMs) latestBotMs = tMs;
+          if (tMs >= minBanMs) {
+            sheetBotCount++;
+            if (tMs > latestBotMs) latestBotMs = tMs;
+          }
         }
         if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
@@ -559,6 +577,11 @@
       if (onlineLb.length) {
         state.leaderboard[state.grade] = onlineLb.slice(0, 10);
         if (state.user.name) {
+          if (myUnbanAt > (state.lastBanAt || 0)) {
+            state.banLevel = 0;
+            state.banUntil = 0;
+            state.lastBanAt = 0;
+          }
           if (sheetBotCount > (state.banLevel || 0)) {
             state.banLevel = sheetBotCount;
             state.lastBanAt = Math.max(state.lastBanAt || 0, latestBotMs || Date.now());
@@ -1899,6 +1922,18 @@
             if (st && !Array.isArray(st) && typeof st.maintenance === "boolean") {
               sheetMaint = st.maintenance;
               sheetMsg = st.message || "";
+              if (st.unbans) {
+                state.unbansMap = st.unbans;
+                if (state.user.name) {
+                  const uAt = Number(st.unbans[`${state.user.name}__${state.user.className}`] || 0);
+                  if (uAt > (state.lastBanAt || 0) && (state.banLevel || 0) > 0) {
+                    state.banLevel = 0;
+                    state.banUntil = 0;
+                    state.lastBanAt = 0;
+                    saveState();
+                  }
+                }
+              }
             }
           }
         } catch {}

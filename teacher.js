@@ -2,6 +2,7 @@
   const STORAGE_KEY = "tinHocReview_v1";
   const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
   const EVENT_START_MS = new Date("2026-12-03T00:00:00+07:00").getTime();
+  const BAN_START_MS = new Date("2026-12-03T22:38:00+07:00").getTime();
   const $ = (sel) => document.querySelector(sel);
 
   function parseSheetTimeMs(val) {
@@ -91,6 +92,54 @@
   }
 
   let maintEnabled = false;
+  let unbansMap = {};
+
+  function renderBanList() {
+    const box = $("#teacher-bans-list");
+    if (!box) return;
+    const agg = {};
+    state.logs.forEach((l) => {
+      if (!String(l.mode).includes("Tool/Auto-click")) return;
+      const key = `${l.name}__${l.className}`;
+      const minMs = Math.max(BAN_START_MS, Number(unbansMap[key] || 0));
+      const tMs = parseSheetTimeMs(l.time);
+      if (tMs < minMs) return;
+      if (!agg[key]) agg[key] = { key, name: l.name, className: l.className, count: 0, lastTime: l.time };
+      agg[key].count++;
+    });
+    const list = Object.values(agg).sort((a, b) => b.count - a.count);
+    if (!list.length) {
+      box.innerHTML = `<span style="color:#15803d;">🟢 Hiện chưa có học sinh nào bị khóa Tool (tính từ 22:38 03/12/2026).</span>`;
+      return;
+    }
+    const levelLabel = (c) => c >= 4 ? "Cấp 4+ (Vĩnh viễn)" : c === 3 ? "Cấp 3 (24 giờ)" : c === 2 ? "Cấp 2 (30 phút)" : "Cấp 1 (5 phút)";
+    box.innerHTML = list.map((x) => `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin-bottom:6px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; flex-wrap:wrap;">
+        <span>🚨 <strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.className)}) — <strong>${levelLabel(x.count)}</strong> (${x.count} lần • gần nhất: ${escapeHtml(x.lastTime)})</span>
+        <button class="btn btn-success btn-sm btn-unban-student" data-key="${escapeHtml(x.key)}">🔓 Gỡ Ban</button>
+      </div>
+    `).join("");
+    box.querySelectorAll(".btn-unban-student").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.key;
+        if (!confirm(`Xác nhận GỠ BAN cho ${key.replace("__", " (")} )?`)) return;
+        const url = getSheetUrl();
+        if (!url) return;
+        unbansMap[key] = Date.now();
+        renderBanList();
+        fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "unbanStudent", key })
+        }).then(() => {
+          alert("🔓 Đã gửi lệnh Gỡ Ban! Học sinh sẽ được mở khóa trong vòng tối đa 30 giây.");
+        }).catch(() => {
+          alert("⚠️ Lỗi kết nối khi gửi lệnh Gỡ Ban!");
+        });
+      });
+    });
+  }
 
   function renderMaintUI() {
     const badge = $("#maint-status-badge");
@@ -116,8 +165,10 @@
           const st = await res.json();
           if (st && !Array.isArray(st) && typeof st.maintenance === "boolean") {
             maintEnabled = st.maintenance;
+            unbansMap = st.unbans || {};
             if (st.message && $("#inp-maint-msg")) $("#inp-maint-msg").value = st.message;
             renderMaintUI();
+            renderBanList();
             return;
           }
         }
@@ -230,6 +281,7 @@
     renderRoster();
     renderEventRanking();
     renderPreEventRanking();
+    renderBanList();
   }
 
   function getPreEventList() {

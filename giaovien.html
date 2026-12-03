@@ -85,6 +85,14 @@
         </div>
       </div>
 
+      <div class="setup-card" style="margin-bottom:16px;">
+        <div class="section-header-row" style="flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong>🚫 Quản lý Khóa Tool / Gỡ Ban (từ 22:38 03/12/2026)</strong>
+          <small class="muted">Chỉ tính vi phạm Tool/Auto-click từ thời điểm cập nhật; Admin/GV có quyền gỡ khóa tại đây.</small>
+        </div>
+        <div id="teacher-bans-list" class="muted">Đang tải danh sách...</div>
+      </div>
+
       <div class="teacher-grid">
         <!-- Bảng xếp hạng tổng thành tích sự kiện -->
         <div class="setup-card full-width">
@@ -249,6 +257,13 @@ function doPost(e) {
       }));
       return ContentService.createTextOutput("OK");
     }
+    if (data.action === "unbanStudent" &amp;&amp; data.key) {
+      var props = PropertiesService.getScriptProperties();
+      var unbans = JSON.parse(props.getProperty("UNBANS_JSON") || "{}");
+      unbans[data.key] = Date.now();
+      props.setProperty("UNBANS_JSON", JSON.stringify(unbans));
+      return ContentService.createTextOutput("OK");
+    }
     if (!data.name || data.name === "Khách" || !data.className || !isValidMode(data.mode)) {
       return ContentService.createTextOutput("REJECTED_INVALID");
     }
@@ -278,8 +293,10 @@ function doPost(e) {
 
 function doGet(e) {
   if (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action === "status") {
-    var m = PropertiesService.getScriptProperties().getProperty("MAINT_JSON") || '{"maintenance":false,"message":""}';
-    return ContentService.createTextOutput(m).setMimeType(ContentService.MimeType.JSON);
+    var props = PropertiesService.getScriptProperties();
+    var m = JSON.parse(props.getProperty("MAINT_JSON") || '{"maintenance":false,"message":""}');
+    m.unbans = JSON.parse(props.getProperty("UNBANS_JSON") || "{}");
+    return ContentService.createTextOutput(JSON.stringify(m)).setMimeType(ContentService.MimeType.JSON);
   }
   var cache = CacheService.getScriptCache();
   var cached = cache.get("logs_v1");
@@ -326,6 +343,6 @@ function doGet(e) {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261203_12"></script>
+  <script src="teacher.js?v=20261203_13"></script>
 </body>
 </html>
