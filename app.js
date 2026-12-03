@@ -1833,7 +1833,7 @@
     document.getElementById("btn-maint-admin")?.addEventListener("click", () => {
       const pass = prompt("Nhập mật khẩu ADMIN để vào quan sát giao diện:");
       if (!pass) return;
-      const ADMIN_HASH = "6a0c5f0b7af7132eccddbc054b69195729cce3d450e420b704386f8f674c0456";
+      const ADMIN_HASH = "be0dab08880aa7f935f580dafafc4652b2019136092ce55f0547b3910af9de8b";
       if (sha256(`MDC2026:ADMIN:${pass.trim()}`) === ADMIN_HASH) {
         adminBypass = true;
         state.user = { name: "ADMIN (Quan sát)", className: "GV", username: "ADMIN" };
@@ -2289,14 +2289,19 @@
         $("#inp-student-pass").value = "";
       }
       state.grade = selGrade.value;
+      state.speedTotal = 0;
+      state.myRankInfo = null;
       saveState();
       showView("home");
       renderHome();
+      fetchOnlineLeaderboard();
     });
 
     $("#btn-student-logout").addEventListener("click", () => {
       if (!confirm("Bạn muốn đăng xuất khỏi tài khoản hiện tại?")) return;
       state.user = { name: "", className: "", username: "" };
+      state.speedTotal = 0;
+      state.myRankInfo = null;
       saveState();
       selClass.value = "";
       populateNames("");
