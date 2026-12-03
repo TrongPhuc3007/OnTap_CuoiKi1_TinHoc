@@ -513,15 +513,13 @@
         state.leaderboard[state.grade] = onlineLb.slice(0, 10);
         if (state.user.name) {
           const myKey = `${state.user.name} (${state.user.className})`;
-          if (totals[myKey] && totals[myKey] > (state.speedTotal || 0)) {
-            state.speedTotal = totals[myKey];
-            if ($("#speed-goal-text")) {
-              const pct = Math.min(100, Math.round((state.speedTotal / 15000) * 100));
-              $("#speed-goal-text").textContent = state.speedTotal >= 15000
-                ? `🎉 ${state.speedTotal.toLocaleString("vi-VN")}đ (Đã đạt mốc 15.000đ — Đang đua Top 1!)`
-                : `${state.speedTotal.toLocaleString("vi-VN")} / 15.000 (${pct}%)`;
-              $("#speed-goal-fill").style.width = `${pct}%`;
-            }
+          state.speedTotal = totals[myKey] || 0;
+          if ($("#speed-goal-text")) {
+            const pct = Math.min(100, Math.round((state.speedTotal / 15000) * 100));
+            $("#speed-goal-text").textContent = state.speedTotal >= 15000
+              ? `🎉 ${state.speedTotal.toLocaleString("vi-VN")}đ (Đã đạt mốc 15.000đ — Đang đua Top 1!)`
+              : `${state.speedTotal.toLocaleString("vi-VN")} / 15.000 (${pct}%)`;
+            $("#speed-goal-fill").style.width = `${pct}%`;
           }
         }
         saveState();
