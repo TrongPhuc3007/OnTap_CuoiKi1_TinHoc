@@ -574,19 +574,23 @@
       if (!state.classLeaderboard) state.classLeaderboard = { "11": [], "10": [] };
       state.classLeaderboard[state.grade] = classLb;
 
+      if (state.user.name) {
+        if (myUnbanAt > (state.lastBanAt || 0)) {
+          state.banLevel = 0;
+          state.banUntil = 0;
+          state.lastBanAt = 0;
+        }
+        if (sheetBotCount > (state.banLevel || 0)) {
+          state.banLevel = sheetBotCount;
+          state.lastBanAt = Math.max(state.lastBanAt || 0, latestBotMs || Date.now());
+          state.banUntil = computeBanUntil(state.banLevel, state.lastBanAt);
+        }
+        saveState();
+      }
+
       if (onlineLb.length) {
         state.leaderboard[state.grade] = onlineLb.slice(0, 10);
         if (state.user.name) {
-          if (myUnbanAt > (state.lastBanAt || 0)) {
-            state.banLevel = 0;
-            state.banUntil = 0;
-            state.lastBanAt = 0;
-          }
-          if (sheetBotCount > (state.banLevel || 0)) {
-            state.banLevel = sheetBotCount;
-            state.lastBanAt = Math.max(state.lastBanAt || 0, latestBotMs || Date.now());
-            state.banUntil = computeBanUntil(state.banLevel, state.lastBanAt);
-          }
           const myKey = `${state.user.name} (${state.user.className})`;
           const sheetBest = totals[myKey] || 0;
           state.speedTotal = lastLocalSpeedUpdateAt > reqStartedAt
@@ -1921,6 +1925,7 @@
         }
       } catch {}
 
+      let sheetResponded = false;
       let sheetMaint = false;
       let sheetMsg = "";
       const url = state.sheetUrl || DEFAULT_SHEET_URL;
@@ -1930,6 +1935,7 @@
           if (res.ok) {
             const st = await res.json();
             if (st && !Array.isArray(st) && typeof st.maintenance === "boolean") {
+              sheetResponded = true;
               sheetMaint = st.maintenance;
               sheetMsg = st.message || "";
               if (st.unbans) {
@@ -1949,8 +1955,8 @@
         } catch {}
       }
 
-      remoteMaint = fileMaint || sheetMaint;
-      remoteMsg = fileMaint ? fileMsg : sheetMsg;
+      remoteMaint = sheetResponded ? sheetMaint : fileMaint;
+      remoteMsg = sheetResponded ? sheetMsg : fileMsg;
       updateGate();
     }
 
