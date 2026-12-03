@@ -701,7 +701,6 @@
   }
 
   function startMcqSession(mode, questions) {
-    if (mode === "speed") enterFullscreenSafe();
     cheatWarnings = 0;
     lastAnswerAt = 0;
     shieldActive = false;
@@ -1068,7 +1067,6 @@
   }
 
   function startMockExam() {
-    enterFullscreenSafe();
     cheatWarnings = 0;
     const gradeMcq = shuffle(DATA.mcq.filter((q) => q.grade === state.grade)).slice(0, 18).map(shuffleMcqItem);
     const gradeTf = shuffle(DATA.trueFalse.filter((q) => q.grade === state.grade)).slice(0, 4);
@@ -2002,18 +2000,6 @@
       if (blurGraceTimer) {
         clearTimeout(blurGraceTimer);
         blurGraceTimer = null;
-      }
-    });
-
-    let wasFullscreen = false;
-    document.addEventListener("fullscreenchange", () => {
-      if (document.fullscreenElement) {
-        wasFullscreen = true;
-      } else if (wasFullscreen) {
-        wasFullscreen = false;
-        if (inActiveTest()) {
-          handleLeaveScreen();
-        }
       }
     });
 
