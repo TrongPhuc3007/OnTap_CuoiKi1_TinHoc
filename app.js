@@ -1399,6 +1399,31 @@
       $("#btn-sound").textContent = state.sound ? "🔊" : "🔇";
     });
 
+    const bgmBtn = $("#btn-bgm");
+    const bgmAudio = $("#bgm-audio");
+    if (bgmBtn && bgmAudio) {
+      let bgmPlaying = false;
+      bgmAudio.volume = 0.35;
+      bgmBtn.addEventListener("click", () => {
+        if (bgmPlaying) {
+          bgmAudio.pause();
+          bgmPlaying = false;
+          bgmBtn.textContent = "🎵";
+          bgmBtn.style.opacity = "0.65";
+          bgmBtn.title = "Bật nhạc nền Snowman - Sia";
+        } else {
+          bgmAudio.play().then(() => {
+            bgmPlaying = true;
+            bgmBtn.textContent = "🎶";
+            bgmBtn.style.opacity = "1";
+            bgmBtn.title = "Đang phát: Snowman - Sia (Bấm để tắt)";
+          }).catch(() => {
+            showCheatToast("🎵 Chưa có file snowman.mp3 trong thư mục web (hoặc trình duyệt chặn phát).");
+          });
+        }
+      });
+    }
+
     $("#btn-quick-play").addEventListener("click", () => {
       const pool = shuffle(DATA.mcq.filter((q) => q.grade === state.grade)).slice(0, 10);
       startMcqSession("practice", pool);
