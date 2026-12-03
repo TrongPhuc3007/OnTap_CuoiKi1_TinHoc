@@ -80,7 +80,7 @@
           <span id="maint-status-badge" class="muted">Đang kiểm tra...</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <input type="text" id="inp-maint-msg" class="filter-select" value="Hệ thống đang bảo trì đột xuất. Vui lòng quay lại sau ít phút!" style="min-width:260px;" />
+          <input type="text" id="inp-maint-msg" class="filter-select" value="Hệ thống bảo trì định kỳ từ 23h30 đến 23h59. Vui lòng quay lại sau 23h59!" style="min-width:260px;" />
           <button class="btn btn-outline btn-sm" id="btn-toggle-maint">🛠️ Bật Bảo Trì</button>
         </div>
       </div>
@@ -253,7 +253,7 @@ function doPost(e) {
     if (data.action === "setMaintenance") {
       PropertiesService.getScriptProperties().setProperty("MAINT_JSON", JSON.stringify({
         maintenance: Boolean(data.maintenance),
-        message: data.message || "Hệ thống đang bảo trì đột xuất. Vui lòng quay lại sau ít phút!"
+        message: data.message || "Hệ thống bảo trì định kỳ từ 23h30 đến 23h59. Vui lòng quay lại sau 23h59!"
       }));
       return ContentService.createTextOutput("OK");
     }
@@ -347,6 +347,6 @@ function doGet(e) {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261203_13"></script>
+  <script src="teacher.js?v=20261203_14"></script>
 </body>
 </html>

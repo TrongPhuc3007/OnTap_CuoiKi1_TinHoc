@@ -515,7 +515,7 @@
 
   $("#btn-toggle-maint")?.addEventListener("click", () => {
     const next = !maintEnabled;
-    const msg = ($("#inp-maint-msg")?.value || "").trim() || "Hệ thống đang bảo trì đột xuất. Vui lòng quay lại sau ít phút!";
+    const msg = ($("#inp-maint-msg")?.value || "").trim() || "Hệ thống bảo trì định kỳ từ 23h30 đến 23h59. Vui lòng quay lại sau 23h59!";
     if (!confirm(next ? "BẬT chế độ bảo trì ngay? Toàn bộ học sinh sẽ tạm thời không vào làm bài được." : "TẮT chế độ bảo trì và mở lại hệ thống cho học sinh?")) return;
     const url = getSheetUrl();
     if (!url) {
