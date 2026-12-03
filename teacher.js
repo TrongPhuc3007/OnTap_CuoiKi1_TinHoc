@@ -215,10 +215,23 @@
   function renderEventRanking() {
     const tbody = $("#teacher-event-ranking");
     if (!tbody) return;
+    const clsSel = $("#teacher-event-class");
+    const classKeys = Object.keys(window.CLASS_ROSTERS || {});
+    if (clsSel && clsSel.options.length <= 1) {
+      classKeys.forEach((cls) => {
+        const opt = document.createElement("option");
+        opt.value = cls;
+        opt.textContent = `Lớp ${cls}`;
+        clsSel.appendChild(opt);
+      });
+    }
+    const selectedCls = clsSel ? clsSel.value : "ALL";
+
     const agg = {};
     state.logs.forEach((l) => {
       if (!isCurrentSeasonRow(l.time)) return;
       if (!String(l.mode).startsWith("Tốc độ ")) return;
+      if (selectedCls !== "ALL" && l.className !== selectedCls) return;
       const pts = parseInt(String(l.score).replace(/[^\d]/g, ""), 10) || 0;
       const key = `${l.name}__${l.className}`;
       if (!agg[key]) agg[key] = { name: l.name, className: l.className, count: 0, total: 0 };
@@ -227,12 +240,14 @@
     });
     const list = Object.values(agg).sort((a, b) => b.total - a.total);
     if (!list.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">Chưa có dữ liệu Đấu Trường Tốc Độ.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">Chưa có dữ liệu Đấu Trường Tốc Độ${selectedCls !== "ALL" ? ` cho lớp ${escapeHtml(selectedCls)}` : ""}.</td></tr>`;
       return;
     }
     tbody.innerHTML = list.map((item, idx) => {
       const reached = item.total >= 15000;
-      const rankBadge = idx === 0 ? "🥇 Top 1 (70K)" : idx === 1 ? "🥈 Top 2 (50K)" : idx === 2 ? "🥉 Top 3 (30K)" : `#${idx + 1}`;
+      const rankBadge = selectedCls === "ALL"
+        ? (idx === 0 ? "🥇 Top 1 (70K)" : idx === 1 ? "🥈 Top 2 (50K)" : idx === 2 ? "🥉 Top 3 (30K)" : `#${idx + 1}`)
+        : (idx === 0 ? "🥇 #1" : idx === 1 ? "🥈 #2" : idx === 2 ? "🥉 #3" : `#${idx + 1}`);
       return `
         <tr>
           <td><strong>${rankBadge}</strong></td>
@@ -343,6 +358,7 @@
   });
   $("#teacher-roster-class").addEventListener("change", renderRoster);
   $("#teacher-roster-sort")?.addEventListener("change", renderRoster);
+  $("#teacher-event-class")?.addEventListener("change", renderEventRanking);
   $("#btn-export-csv").addEventListener("click", exportCsv);
   $("#btn-export-preevent")?.addEventListener("click", () => {
     const list = getPreEventList();

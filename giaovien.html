@@ -77,9 +77,14 @@
       <div class="teacher-grid">
         <!-- Bảng xếp hạng tổng thành tích sự kiện -->
         <div class="setup-card full-width">
-          <div class="section-header-row" style="flex-wrap:wrap;">
-            <h3>🏆 Bảng Xếp Hạng Tổng Thành Tích (Đấu Trường Tốc Độ)</h3>
-            <span class="muted">Mốc 15.000đ = 1 cột 10đ TX • 🥇 Top 1: Ly 70K • 🥈 Top 2: Ly 50K • 🥉 Top 3: Ly 30K</span>
+          <div class="section-header-row" style="flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3>🏆 Bảng Xếp Hạng Tổng Thành Tích (Đấu Trường Tốc Độ)</h3>
+              <span class="muted">Mốc 15.000đ = 1 cột 10đ TX • 🥇 Top 1: Ly 70K • 🥈 Top 2: Ly 50K • 🥉 Top 3: Ly 30K</span>
+            </div>
+            <select id="teacher-event-class" class="filter-select">
+              <option value="ALL">Tất cả lớp</option>
+            </select>
           </div>
           <div class="table-wrap">
             <table class="score-table">
@@ -274,6 +279,6 @@ function doGet() {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261203_7"></script>
+  <script src="teacher.js?v=20261203_8"></script>
 </body>
 </html>
