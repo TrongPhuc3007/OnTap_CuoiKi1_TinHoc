@@ -764,7 +764,10 @@
       if (!state.masteredMcq.includes(q.id)) state.masteredMcq.push(q.id);
       state.wrongMcq = state.wrongMcq.filter((id) => id !== q.id);
 
-      if (session.mode === "speed") session.timeLeft = Math.min(45, session.timeLeft + 1); // +1s/câu đúng, trần 45s chống cày vô hạn
+      if (session.mode === "speed") {
+        session.timeLeft = Math.min(45, session.timeLeft + 1); // +1s/câu đúng, trần 45s
+        $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
+      }
     } else {
       playTone("err");
       if (shieldActive) {
@@ -773,7 +776,10 @@
         session.streak = 0;
       }
       if (!state.wrongMcq.includes(q.id)) state.wrongMcq.push(q.id);
-      if (session.mode === "speed") session.timeLeft = Math.max(0, session.timeLeft - 2);
+      if (session.mode === "speed") {
+        session.timeLeft = Math.max(0, session.timeLeft - 2);
+        $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
+      }
       if (session.mode === "survival") {
         session.hearts = Math.max(0, session.hearts - 1);
         $("#quiz-timer").textContent = "❤️".repeat(session.hearts) + "🖤".repeat(3 - session.hearts);
@@ -815,7 +821,7 @@
     clearTimers();
     const total = session.reviewLog.length || 1;
     const avgMs = (Date.now() - (session.startedAt || Date.now())) / total;
-    if (session.mode === "speed" && total >= 15 && avgMs < 950) {
+    if (session.mode === "speed" && total >= 15 && avgMs < 750) {
       session.botFlagged = true;
       session.score = 0;
     }
