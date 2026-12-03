@@ -2114,6 +2114,7 @@
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
   function recordResultLog(mode, score, accuracy) {
     if (state.user.username === "ADMIN" || !state.user.name) return; // Tài khoản quan sát hoặc chưa đăng nhập không ghi lên Sheet
+    const ts = Date.now();
     const entry = {
       name: state.user.name || "Khách",
       className: state.user.className || "-",
@@ -2121,7 +2122,9 @@
       mode,
       score,
       accuracy,
-      time: new Date().toLocaleString("vi-VN")
+      time: new Date().toLocaleString("vi-VN"),
+      ts,
+      sig: sha256(`TINHOC_MDC_2026|${state.user.name || "Khách"}|${state.user.className || "-"}|${mode}|${score}|${accuracy}|${ts}`)
     };
     state.logs.unshift(entry);
     state.logs = state.logs.slice(0, 200);

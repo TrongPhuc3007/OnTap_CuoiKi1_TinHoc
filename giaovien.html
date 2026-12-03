@@ -223,7 +223,20 @@
 
           <details class="script-details">
             <summary>📋 Xem &amp; Copy mã Google Apps Script</summary>
-            <pre class="code-block" id="apps-script-code">function doPost(e) {
+            <pre class="code-block" id="apps-script-code">function sha256Hex(str) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, str, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b &lt; 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? "0" + v : v;
+  }).join("");
+}
+
+function isValidMode(m) {
+  var allowed = /^(Tốc độ 30s|Luyện tập|Ôn câu sai|Sinh tồn \(3 tim\)|Đúng\/Sai|Thi thử Cuối kì)( \(⚠️ Nghi vấn Tool\/Auto-click\))?( \(⚠️ Rời tab \d+ lần\))?$/;
+  return allowed.test(String(m || ""));
+}
+
+function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -235,6 +248,14 @@
         message: data.message || "Hệ thống đang bảo trì đột xuất. Vui lòng quay lại sau ít phút!"
       }));
       return ContentService.createTextOutput("OK");
+    }
+    if (!data.name || data.name === "Khách" || !data.className || !isValidMode(data.mode)) {
+      return ContentService.createTextOutput("REJECTED_INVALID");
+    }
+    var rawSig = "TINHOC_MDC_2026|" + data.name + "|" + data.className + "|" + data.mode + "|" + data.score + "|" + data.accuracy + "|" + data.ts;
+    var expectedSig = sha256Hex(rawSig);
+    if (!data.sig || data.sig !== expectedSig || Math.abs(Date.now() - Number(data.ts || 0)) &gt; 600000) {
+      return ContentService.createTextOutput("REJECTED_SIG");
     }
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(["Thời gian", "Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng"]);
