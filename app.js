@@ -667,7 +667,7 @@
       session.timerId = setInterval(() => {
         session.timeLeft--;
         $("#quiz-timer").textContent = `⏱ ${Math.max(0, session.timeLeft)}s`;
-        if (session.timeLeft <= 0) {
+        if (session.timeLeft <= 0 || (Date.now() - session.startedAt >= 60000)) {
           finishMcqSession();
         }
       }, 1000);
@@ -765,7 +765,7 @@
       state.wrongMcq = state.wrongMcq.filter((id) => id !== q.id);
 
       if (session.mode === "speed") {
-        session.timeLeft = Math.min(45, session.timeLeft + 1); // +1s/câu đúng, trần 45s
+        session.timeLeft = Math.min(45, session.timeLeft + 3); // +3s/câu đúng, trần đồng hồ 45s & tối đa 60s/lượt
         $("#quiz-timer").textContent = `⏱ ${session.timeLeft}s`;
       }
     } else {
