@@ -476,13 +476,12 @@
       const rows = await res.json();
       if (!Array.isArray(rows)) return;
 
-      // Aggregate total Speed Run points per student AND per class in current grade
+      // Aggregate total Speed Run points across all 8 classes
       const totals = {};
       const classTotals = {};
       rows.forEach((r) => {
         if (!isOfficialStudent(r.name, r.className)) return;
         if (!isCurrentSeasonRow(r.time)) return;
-        if (String(r.grade) !== String(state.grade)) return;
         if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
         const key = `${r.name} (${r.className})`;
