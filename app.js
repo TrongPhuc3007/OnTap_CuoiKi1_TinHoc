@@ -1527,13 +1527,22 @@
     });
 
     $("#btn-quit-exam").addEventListener("click", () => {
-      if (confirm("Hủy bài thi hiện tại?")) {
+      suppressAntiCheatUntil = Date.now() + 10000;
+      const ok = confirm("Hủy bài thi hiện tại?");
+      suppressAntiCheatUntil = Date.now() + 1500;
+      if (ok) {
+        clearTimers();
+        if (blurGraceTimer) { clearTimeout(blurGraceTimer); blurGraceTimer = null; }
+        cheatWarnings = 0;
         showView("home");
         renderHome();
       }
     });
     $("#btn-submit-exam").addEventListener("click", () => {
-      if (confirm("Nộp bài và xem điểm ngay?")) submitMockExam();
+      suppressAntiCheatUntil = Date.now() + 10000;
+      const ok = confirm("Nộp bài và xem điểm ngay?");
+      suppressAntiCheatUntil = Date.now() + 1500;
+      if (ok) submitMockExam();
     });
 
     // Flashcard tabs & controls
@@ -2104,7 +2113,7 @@
 
   // ==================== AUTH, LOGS & TEACHER DASHBOARD ====================
   function recordResultLog(mode, score, accuracy) {
-    if (state.user.username === "ADMIN") return; // Tài khoản quan sát không ghi đè điểm lên bảng thật
+    if (state.user.username === "ADMIN" || !state.user.name) return; // Tài khoản quan sát hoặc chưa đăng nhập không ghi lên Sheet
     const entry = {
       name: state.user.name || "Khách",
       className: state.user.className || "-",
