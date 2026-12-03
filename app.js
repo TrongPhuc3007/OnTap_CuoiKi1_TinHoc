@@ -460,7 +460,7 @@
       return;
     }
     const labels = ["🥇 Top 1 (70K)", "🥈 Top 2 (50K)", "🥉 Top 3 (30K)"];
-    lbList.innerHTML = entries
+    let html = entries
       .slice(0, 3)
       .map((e, i) => {
         let cls = e.className || "";
@@ -476,6 +476,26 @@
         </div>`;
       })
       .join("");
+
+    if (state.user.name && state.user.username !== "ADMIN" && state.myRankInfo && state.myRankInfo.totalPlayers > 0) {
+      const { rank, totalPlayers } = state.myRankInfo;
+      if (rank > 0) {
+        html += `
+        <div class="lb-row" style="margin-top:8px; border:1.5px solid var(--primary); background:var(--primary-soft);">
+          <span class="lb-rank" style="width:auto; min-width:110px;">📍 Hạng của bạn</span>
+          <span class="lb-name"><strong>#${rank}</strong> / ${totalPlayers} thí sinh</span>
+          <span class="lb-score">${(state.speedTotal || 0).toLocaleString("vi-VN")} điểm</span>
+        </div>`;
+      } else {
+        html += `
+        <div class="lb-row" style="margin-top:8px; border:1px dashed var(--border);">
+          <span class="lb-rank" style="width:auto; min-width:110px;">📍 Hạng của bạn</span>
+          <span class="lb-name muted">Chưa có hạng (${totalPlayers} thí sinh đã thi)</span>
+          <span class="lb-score">0 điểm</span>
+        </div>`;
+      }
+    }
+    lbList.innerHTML = html;
   }
 
   async function fetchOnlineLeaderboard() {
@@ -520,6 +540,11 @@
         if (state.user.name) {
           const myKey = `${state.user.name} (${state.user.className})`;
           state.speedTotal = totals[myKey] || 0;
+          const myIdx = onlineLb.findIndex((x) => x.name === myKey);
+          state.myRankInfo = {
+            rank: myIdx >= 0 ? myIdx + 1 : 0,
+            totalPlayers: onlineLb.length
+          };
           if ($("#speed-goal-text")) {
             const pct = Math.min(100, Math.round((state.speedTotal / 15000) * 100));
             $("#speed-goal-text").textContent = state.speedTotal >= 15000
