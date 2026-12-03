@@ -35,6 +35,17 @@
     return Boolean(r && r.students.some((s) => s.name === name));
   }
 
+  function isValidSheetRow(r) {
+    if (!r || !isOfficialStudent(r.name, r.className)) return false;
+    const m = String(r.mode || "");
+    if (!/^(Tốc độ (30s|60s)|Luyện tập|Ôn câu sai|Sinh tồn \(3 tim\)|Đúng\/Sai|Thi thử Cuối kì)( \(⚠️ Nghi vấn Tool\/Auto-click\))?( \(⚠️ Rời tab \d+ lần\))?$/.test(m)) {
+      return false;
+    }
+    const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
+    if (r.name === "Nguyễn Duy Quang" && pts >= 100000) return false;
+    return true;
+  }
+
   function isCurrentSeasonRow(timeVal) {
     if (Date.now() < EVENT_START_MS) return true; // Trước 00:00 3/12: chạy thử nghiệm
     return parseSheetTimeMs(timeVal) >= EVENT_START_MS;
@@ -514,7 +525,7 @@
       const totals = {};
       const classTotals = {};
       rows.forEach((r) => {
-        if (!isOfficialStudent(r.name, r.className)) return;
+        if (!isValidSheetRow(r)) return;
         if (!isCurrentSeasonRow(r.time)) return;
         if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
