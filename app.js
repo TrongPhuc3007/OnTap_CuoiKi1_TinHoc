@@ -524,9 +524,16 @@
       // Take BEST single-round Speed Run score (MAX) across all 8 classes — prevents spam grinding
       const totals = {};
       const classTotals = {};
+      let sheetBotCount = 0;
+      let latestBotMs = 0;
       rows.forEach((r) => {
         if (!isValidSheetRow(r)) return;
         if (!isCurrentSeasonRow(r.time)) return;
+        if (state.user.name && r.name === state.user.name && r.className === state.user.className && String(r.mode).includes("Tool/Auto-click")) {
+          sheetBotCount++;
+          const tMs = parseSheetTimeMs(r.time);
+          if (tMs > latestBotMs) latestBotMs = tMs;
+        }
         if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
         const key = `${r.name} (${r.className})`;
@@ -552,6 +559,11 @@
       if (onlineLb.length) {
         state.leaderboard[state.grade] = onlineLb.slice(0, 10);
         if (state.user.name) {
+          if (sheetBotCount > (state.banLevel || 0)) {
+            state.banLevel = sheetBotCount;
+            state.lastBanAt = Math.max(state.lastBanAt || 0, latestBotMs || Date.now());
+            state.banUntil = computeBanUntil(state.banLevel, state.lastBanAt);
+          }
           const myKey = `${state.user.name} (${state.user.className})`;
           const sheetBest = totals[myKey] || 0;
           state.speedTotal = lastLocalSpeedUpdateAt > reqStartedAt
@@ -711,7 +723,54 @@
     } catch {}
   }
 
+  const BAN_DURATIONS_MS = [
+    5 * 60 * 1000,
+    30 * 60 * 1000,
+    24 * 60 * 60 * 1000,
+    365 * 24 * 60 * 60 * 1000
+  ];
+
+  function computeBanUntil(level, fromMs) {
+    const idx = Math.min(BAN_DURATIONS_MS.length - 1, Math.max(0, level - 1));
+    return fromMs + BAN_DURATIONS_MS[idx];
+  }
+
+  function getActiveBanInfo() {
+    if (state.user.username === "ADMIN") return null;
+    const level = state.banLevel || 0;
+    const until = state.banUntil || 0;
+    if (level <= 0 || Date.now() >= until) return null;
+    return { level, until, permanent: level >= 4 };
+  }
+
+  function formatRemainingBan(until) {
+    const diff = Math.max(0, until - Date.now());
+    const hrs = Math.floor(diff / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    if (hrs >= 24) return "Khóa vĩnh viễn mùa giải (liên hệ Giáo viên)";
+    if (hrs > 0) return `${hrs} giờ ${mins} phút`;
+    return `${mins} phút ${secs} giây`;
+  }
+
+  function applyToolBan() {
+    if (state.user.username === "ADMIN") return;
+    state.banLevel = (state.banLevel || 0) + 1;
+    state.lastBanAt = Date.now();
+    state.banUntil = computeBanUntil(state.banLevel, state.lastBanAt);
+    saveState();
+  }
+
   function startMcqSession(mode, questions) {
+    if (mode === "speed") {
+      const ban = getActiveBanInfo();
+      if (ban) {
+        alert(`🚫 Tài khoản đang bị khóa Đấu Trường Tốc Độ (Vi phạm Tool/Auto-click Cấp ${ban.level}).\nThời gian còn lại: ${formatRemainingBan(ban.until)}`);
+        showView("home");
+        renderHome();
+        return;
+      }
+    }
     cheatWarnings = 0;
     lastAnswerAt = 0;
     shieldActive = false;
@@ -814,7 +873,8 @@
     if (ev && ev.isTrusted === false) {
       session.botFlagged = true;
       session.score = 0;
-      showCheatToast("🚫 Phát hiện phần mềm thứ 3 / Auto-click! Lượt chơi bị hủy (0đ).");
+      applyToolBan();
+      showCheatToast(`🚫 Phát hiện Tool/Auto-click! Hủy điểm & Khóa Tốc Độ Cấp ${state.banLevel || 1} (${formatRemainingBan(state.banUntil || 0)}).`);
       finishMcqSession();
       return;
     }
@@ -902,7 +962,11 @@
     const total = session.reviewLog.length || 1;
     const avgMs = (Date.now() - (session.startedAt || Date.now())) / total;
     if (session.mode === "speed" && total >= 15 && avgMs < 750) {
-      session.botFlagged = true;
+      if (!session.botFlagged) {
+        session.botFlagged = true;
+        applyToolBan();
+        showCheatToast(`🚫 Phát hiện tốc độ bất thường (Tool/Auto-click)! Khóa Tốc Độ Cấp ${state.banLevel || 1}.`);
+      }
       session.score = 0;
     }
     const acc = Math.round((session.correctCount / total) * 100);
@@ -2314,6 +2378,9 @@
       state.grade = selGrade.value;
       state.speedTotal = 0;
       state.myRankInfo = null;
+      state.banLevel = 0;
+      state.banUntil = 0;
+      state.lastBanAt = 0;
       saveState();
       showView("home");
       renderHome();
@@ -2325,6 +2392,9 @@
       state.user = { name: "", className: "", username: "" };
       state.speedTotal = 0;
       state.myRankInfo = null;
+      state.banLevel = 0;
+      state.banUntil = 0;
+      state.lastBanAt = 0;
       saveState();
       selClass.value = "";
       populateNames("");
