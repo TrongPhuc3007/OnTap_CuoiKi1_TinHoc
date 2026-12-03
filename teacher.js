@@ -450,8 +450,16 @@
       mode: "no-cors",
       headers: { "Content-Type": "text/plain" },
       body: JSON.stringify({ action: "setMaintenance", maintenance: next, message: msg })
-    }).then(() => {
-      alert(next ? "🛠️ Đã gửi lệnh BẬT bảo trì! (Lưu ý: cần cập nhật đoạn mã Apps Script mới bên dưới để nút này có hiệu lực tức thì)." : "🟢 Đã gửi lệnh TẮT bảo trì!");
+    }).then(async () => {
+      try {
+        const chk = await fetch(`${url}?action=status&t=${Date.now()}`);
+        const st = await chk.json();
+        if (Array.isArray(st)) {
+          alert("⚠️ Google Apps Script trên Sheet vẫn là BẢN CŨ nên chưa nhận lệnh bảo trì!\n\nThầy/cô hãy kéo xuống cuối trang → bấm 'Xem & Copy mã Google Apps Script' → dán vào Apps Script → Deploy (New version) rồi bấm lại nút này nhé.");
+          return;
+        }
+      } catch {}
+      alert(next ? "🛠️ Đã BẬT chế độ bảo trì! Toàn bộ học sinh sẽ thấy màn hình bảo trì trong tối đa 30 giây." : "🟢 Đã TẮT chế độ bảo trì và mở lại hệ thống!");
     }).catch(() => {
       alert("⚠️ Lỗi kết nối khi gửi lệnh bảo trì!");
     });
