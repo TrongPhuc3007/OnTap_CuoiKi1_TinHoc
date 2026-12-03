@@ -363,7 +363,7 @@
       `;
     }
 
-    $("#lb-grade-label").textContent = g.name;
+    if ($("#lb-grade-label")) $("#lb-grade-label").textContent = g.name;
     renderCurrentLeaderboard();
     renderGamifyHome(gradeMcq, masteredCount);
 
@@ -453,14 +453,19 @@
       lbList.innerHTML = `<p class="muted">Chưa có thành tích nào. Hãy vào Đấu Trường Tốc Độ để ghi danh!</p>`;
       return;
     }
+    const labels = ["🥇 Top 1 (70K)", "🥈 Top 2 (50K)", "🥉 Top 3 (30K)"];
     lbList.innerHTML = entries
-      .slice(0, 10)
+      .slice(0, 3)
       .map((e, i) => {
-        const isMe = state.user.name && e.name.startsWith(state.user.name);
+        let cls = e.className || "";
+        if (!cls && e.name) {
+          const m = String(e.name).match(/\(([^)]+)\)$/);
+          cls = m ? m[1] : "";
+        }
         return `
-        <div class="lb-row" style="${isMe ? "border:1.5px solid var(--primary); background:var(--primary-soft);" : ""}">
-          <span class="lb-rank">${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}</span>
-          <span class="lb-name">${escapeHtml(e.name)}</span>
+        <div class="lb-row">
+          <span class="lb-rank" style="width:auto; min-width:110px;">${labels[i] || `#${i + 1}`}</span>
+          <span class="lb-name">${cls ? `Lớp <strong>${escapeHtml(cls)}</strong> (Ẩn danh)` : "Thí sinh ẩn danh"}</span>
           <span class="lb-score">${Number(e.score).toLocaleString("vi-VN")} điểm</span>
         </div>`;
       })
