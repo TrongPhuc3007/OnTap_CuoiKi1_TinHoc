@@ -472,7 +472,7 @@
         <div class="lb-row">
           <span class="lb-rank" style="width:auto; min-width:110px;">${labels[i] || `#${i + 1}`}</span>
           <span class="lb-name">${cls ? `Lớp <strong>${escapeHtml(cls)}</strong> (Ẩn danh)` : "Thí sinh ẩn danh"}</span>
-          <span class="lb-score">${Number(e.score).toLocaleString("vi-VN")} điểm</span>
+          <span class="lb-score">🔒 Đã ẩn điểm</span>
         </div>`;
       })
       .join("");
