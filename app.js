@@ -1795,14 +1795,36 @@
     }
 
     async function checkRemoteStatus() {
+      let fileMaint = false;
+      let fileMsg = "";
       try {
         const res = await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) return;
-        const st = await res.json();
-        remoteMaint = Boolean(st && st.maintenance);
-        remoteMsg = (st && st.message) || "";
-        updateGate();
+        if (res.ok) {
+          const st = await res.json();
+          fileMaint = Boolean(st && st.maintenance);
+          fileMsg = (st && st.message) || "";
+        }
       } catch {}
+
+      let sheetMaint = false;
+      let sheetMsg = "";
+      const url = state.sheetUrl || DEFAULT_SHEET_URL;
+      if (url) {
+        try {
+          const res = await fetch(`${url}?action=status&t=${Date.now()}`);
+          if (res.ok) {
+            const st = await res.json();
+            if (st && !Array.isArray(st) && typeof st.maintenance === "boolean") {
+              sheetMaint = st.maintenance;
+              sheetMsg = st.message || "";
+            }
+          }
+        } catch {}
+      }
+
+      remoteMaint = fileMaint || sheetMaint;
+      remoteMsg = fileMaint ? fileMsg : sheetMsg;
+      updateGate();
     }
 
     updateGate();

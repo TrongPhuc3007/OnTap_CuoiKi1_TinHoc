@@ -74,6 +74,17 @@
         </div>
       </div>
 
+      <div class="setup-card" style="margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <strong>🛠️ Chế độ Bảo Trì Hệ Thống:</strong>
+          <span id="maint-status-badge" class="muted">Đang kiểm tra...</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="inp-maint-msg" class="filter-select" value="Hệ thống đang bảo trì đột xuất. Vui lòng quay lại sau ít phút!" style="min-width:260px;" />
+          <button class="btn btn-outline btn-sm" id="btn-toggle-maint">🛠️ Bật Bảo Trì</button>
+        </div>
+      </div>
+
       <div class="teacher-grid">
         <!-- Bảng xếp hạng tổng thành tích sự kiện -->
         <div class="setup-card full-width">
@@ -214,6 +225,13 @@
   try {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
     var data = JSON.parse(e.postData.contents);
+    if (data.action === "setMaintenance") {
+      PropertiesService.getScriptProperties().setProperty("MAINT_JSON", JSON.stringify({
+        maintenance: Boolean(data.maintenance),
+        message: data.message || "Hệ thống đang bảo trì đột xuất. Vui lòng quay lại sau ít phút!"
+      }));
+      return ContentService.createTextOutput("OK");
+    }
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(["Thời gian", "Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng"]);
     }
@@ -233,7 +251,11 @@
   }
 }
 
-function doGet() {
+function doGet(e) {
+  if (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action === "status") {
+    var m = PropertiesService.getScriptProperties().getProperty("MAINT_JSON") || '{"maintenance":false,"message":""}';
+    return ContentService.createTextOutput(m).setMimeType(ContentService.MimeType.JSON);
+  }
   var cache = CacheService.getScriptCache();
   var cached = cache.get("logs_v1");
   if (cached) {
@@ -279,6 +301,6 @@ function doGet() {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261203_8"></script>
+  <script src="teacher.js?v=20261203_9"></script>
 </body>
 </html>

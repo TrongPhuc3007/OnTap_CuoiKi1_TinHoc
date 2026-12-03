@@ -76,6 +76,51 @@
     $("#btn-teacher-logout").style.display = "inline-flex";
     renderDashboard();
     fetchCloudLogs();
+    fetchMaintenanceStatus();
+  }
+
+  let maintEnabled = false;
+
+  function renderMaintUI() {
+    const badge = $("#maint-status-badge");
+    const btn = $("#btn-toggle-maint");
+    if (badge) {
+      badge.textContent = maintEnabled ? "🔴 ĐANG BẬT BẢO TRÌ (Học sinh bị tạm khóa)" : "🟢 Đang hoạt động bình thường";
+      badge.style.color = maintEnabled ? "#dc2626" : "#15803d";
+      badge.style.fontWeight = "700";
+    }
+    if (btn) {
+      btn.textContent = maintEnabled ? "🟢 Tắt Bảo Trì (Mở lại web)" : "🛠️ Bật Bảo Trì";
+      btn.className = maintEnabled ? "btn btn-success btn-sm" : "btn btn-outline btn-sm";
+    }
+  }
+
+  async function fetchMaintenanceStatus() {
+    renderMaintUI();
+    const url = getSheetUrl();
+    if (url) {
+      try {
+        const res = await fetch(`${url}?action=status&t=${Date.now()}`);
+        if (res.ok) {
+          const st = await res.json();
+          if (st && !Array.isArray(st) && typeof st.maintenance === "boolean") {
+            maintEnabled = st.maintenance;
+            if (st.message && $("#inp-maint-msg")) $("#inp-maint-msg").value = st.message;
+            renderMaintUI();
+            return;
+          }
+        }
+      } catch {}
+    }
+    try {
+      const res = await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) {
+        const st = await res.json();
+        maintEnabled = Boolean(st && st.maintenance);
+        if (st && st.message && $("#inp-maint-msg")) $("#inp-maint-msg").value = st.message;
+        renderMaintUI();
+      }
+    } catch {}
   }
 
   async function fetchCloudLogs() {
@@ -388,6 +433,29 @@
   });
 
   $("#btn-sync-now")?.addEventListener("click", fetchCloudLogs);
+
+  $("#btn-toggle-maint")?.addEventListener("click", () => {
+    const next = !maintEnabled;
+    const msg = ($("#inp-maint-msg")?.value || "").trim() || "Hệ thống đang bảo trì đột xuất. Vui lòng quay lại sau ít phút!";
+    if (!confirm(next ? "BẬT chế độ bảo trì ngay? Toàn bộ học sinh sẽ tạm thời không vào làm bài được." : "TẮT chế độ bảo trì và mở lại hệ thống cho học sinh?")) return;
+    const url = getSheetUrl();
+    if (!url) {
+      alert("Chưa có link Google Apps Script Web App!");
+      return;
+    }
+    maintEnabled = next;
+    renderMaintUI();
+    fetch(url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ action: "setMaintenance", maintenance: next, message: msg })
+    }).then(() => {
+      alert(next ? "🛠️ Đã gửi lệnh BẬT bảo trì! (Lưu ý: cần cập nhật đoạn mã Apps Script mới bên dưới để nút này có hiệu lực tức thì)." : "🟢 Đã gửi lệnh TẮT bảo trì!");
+    }).catch(() => {
+      alert("⚠️ Lỗi kết nối khi gửi lệnh bảo trì!");
+    });
+  });
 
   $("#btn-copy-script").addEventListener("click", () => {
     navigator.clipboard?.writeText($("#apps-script-code").textContent);
