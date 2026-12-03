@@ -481,7 +481,7 @@
       const rows = await res.json();
       if (!Array.isArray(rows)) return;
 
-      // Aggregate total Speed Run points across all 8 classes
+      // Take BEST single-round Speed Run score (MAX) across all 8 classes — prevents spam grinding
       const totals = {};
       const classTotals = {};
       rows.forEach((r) => {
@@ -490,7 +490,7 @@
         if (!String(r.mode).startsWith("Tốc độ ")) return;
         const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
         const key = `${r.name} (${r.className})`;
-        totals[key] = (totals[key] || 0) + pts;
+        if (pts > (totals[key] || 0)) totals[key] = pts;
         if (r.className && r.className !== "-") {
           if (!classTotals[r.className]) classTotals[r.className] = { score: 0, players: new Set() };
           classTotals[r.className].score += pts;
@@ -841,13 +841,13 @@
     }
     state.xp += earnedXp;
     if (session.mode === "speed") {
-      state.speedTotal = (state.speedTotal || 0) + session.score;
+      state.speedTotal = Math.max(state.speedTotal || 0, session.score);
       if (state.user.name) {
         const lb = state.leaderboard[state.grade] || [];
         const fullName = `${state.user.name} (${state.user.className})`;
         const existing = lb.find((x) => x.name === fullName);
-        if (existing) existing.score += session.score;
-        else lb.push({ name: fullName, score: session.score });
+        if (existing) existing.score = Math.max(existing.score, session.score);
+        else lb.push({ name: fullName, className: state.user.className, score: session.score });
         lb.sort((a, b) => b.score - a.score);
         state.leaderboard[state.grade] = lb.slice(0, 10);
       }

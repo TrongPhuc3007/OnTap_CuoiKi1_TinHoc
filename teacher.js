@@ -172,7 +172,7 @@
       const key = `${l.name}__${l.className}`;
       if (!agg[key]) agg[key] = { name: l.name, className: l.className, count: 0, total: 0 };
       agg[key].count++;
-      agg[key].total += pts;
+      if (pts > agg[key].total) agg[key].total = pts;
     });
     return Object.values(agg).sort((a, b) => b.total - a.total);
   }
@@ -210,7 +210,7 @@
       const key = `${l.name}__${l.className}`;
       if (!agg[key]) agg[key] = { name: l.name, className: l.className, count: 0, total: 0 };
       agg[key].count++;
-      agg[key].total += pts;
+      if (pts > agg[key].total) agg[key].total = pts;
     });
     const list = Object.values(agg).sort((a, b) => b.total - a.total);
     if (!list.length) {
