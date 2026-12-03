@@ -1,5 +1,6 @@
 (function () {
   const DATA = window.QUIZ_DATA;
+  try { delete window.QUIZ_DATA; } catch {} // Ẩn ngân hàng đáp án khỏi console / extension thứ 3
   const STORAGE_KEY = "tinHocReview_v1";
   // Thầy/Cô có thể dán link Google Apps Script vào đây nếu muốn tự động đồng bộ cho mọi học sinh
   const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
@@ -648,6 +649,8 @@
       usedFifty: false,
       usedFreeze: false,
       hearts: 3,
+      startedAt: Date.now(),
+      botFlagged: false,
       timerId: null,
       timeLeft: 30,
       reviewLog: [],
@@ -718,7 +721,7 @@
       const btn = document.createElement("button");
       btn.className = "option-btn";
       btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${escapeHtml(opt)}</span>`;
-      btn.addEventListener("click", () => handleMcqAnswer(idx));
+      btn.addEventListener("click", (ev) => handleMcqAnswer(idx, ev));
       optsWrap.appendChild(btn);
     });
 
@@ -726,10 +729,17 @@
     $("#btn-next-question").style.display = "none";
   }
 
-  function handleMcqAnswer(chosenIdx) {
+  function handleMcqAnswer(chosenIdx, ev) {
     if (session.answered) return;
+    if (ev && ev.isTrusted === false) {
+      session.botFlagged = true;
+      session.score = 0;
+      showCheatToast("🚫 Phát hiện phần mềm thứ 3 / Auto-click! Lượt chơi bị hủy (0đ).");
+      finishMcqSession();
+      return;
+    }
     const now = Date.now();
-    if (now - lastAnswerAt < 350) return; // Chống auto-clicker / spam
+    if (now - lastAnswerAt < 450) return; // Chống auto-clicker / spam
     lastAnswerAt = now;
     session.answered = true;
 
@@ -754,7 +764,7 @@
       if (!state.masteredMcq.includes(q.id)) state.masteredMcq.push(q.id);
       state.wrongMcq = state.wrongMcq.filter((id) => id !== q.id);
 
-      if (session.mode === "speed") session.timeLeft += 3;
+      if (session.mode === "speed") session.timeLeft = Math.min(45, session.timeLeft + 1); // +1s/câu đúng, trần 45s chống cày vô hạn
     } else {
       playTone("err");
       if (shieldActive) {
@@ -804,6 +814,11 @@
   function finishMcqSession() {
     clearTimers();
     const total = session.reviewLog.length || 1;
+    const avgMs = (Date.now() - (session.startedAt || Date.now())) / total;
+    if (session.mode === "speed" && total >= 15 && avgMs < 950) {
+      session.botFlagged = true;
+      session.score = 0;
+    }
     const acc = Math.round((session.correctCount / total) * 100);
     let earnedXp = session.correctCount * 15 + (acc >= 80 ? 30 : 0);
     ensureTodayDaily();
@@ -831,6 +846,7 @@
     updateTopbarStats();
 
     const modeLabel = (session.mode === "speed" ? "Tốc độ 30s" : session.mode === "survival" ? "Sinh tồn (3 tim)" : session.mode === "wrong" ? "Ôn câu sai" : "Luyện tập") +
+      (session.botFlagged ? " (⚠️ Nghi vấn Tool/Auto-click)" : "") +
       (cheatWarnings > 0 ? ` (⚠️ Rời tab ${cheatWarnings} lần)` : "");
     recordResultLog(modeLabel, `${session.score}đ`, acc);
 
