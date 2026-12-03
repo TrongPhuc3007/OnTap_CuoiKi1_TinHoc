@@ -219,7 +219,7 @@
     }
     tbody.innerHTML = list.map((item, idx) => {
       const reached = item.total >= 15000;
-      const rankBadge = idx === 0 ? "👑 #1" : idx === 1 ? "🥈 #2" : idx === 2 ? "🥉 #3" : `#${idx + 1}`;
+      const rankBadge = idx === 0 ? "🥇 Top 1 (70K)" : idx === 1 ? "🥈 Top 2 (50K)" : idx === 2 ? "🥉 Top 3 (30K)" : `#${idx + 1}`;
       return `
         <tr>
           <td><strong>${rankBadge}</strong></td>
