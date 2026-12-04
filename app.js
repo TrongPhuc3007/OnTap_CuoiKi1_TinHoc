@@ -43,7 +43,7 @@
       return false;
     }
     const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
-    if (r.name === "Nguyễn Duy Quang" && pts >= 100000) return false;
+    if (r.name === "Nguyễn Duy Quang" && pts >= 50000) return false;
     return true;
   }
 
@@ -720,6 +720,84 @@
   let suppressAntiCheatUntil = 0;
   let blurGraceTimer = null;
   let lastAnswerAt = 0;
+  let clickCoords = [];
+  let answerIntervals = [];
+  let macroCheckPending = false;
+
+  function triggerAntiMacroCheck(onPass) {
+    macroCheckPending = true;
+    if (session.timerId) {
+      clearInterval(session.timerId);
+      session.timerId = null;
+    }
+    const icons = [
+      { e: "🎄", name: "Cây Thông" },
+      { e: "⭐", name: "Ngôi Sao" },
+      { e: "🎁", name: "Hộp Quà" },
+      { e: "🔔", name: "Cái Chuông" }
+    ];
+    const target = icons[Math.floor(Math.random() * icons.length)];
+    const shuffled = shuffle(icons);
+    let wrongTries = 0;
+
+    let modal = document.getElementById("anti-macro-modal");
+    if (modal) modal.remove();
+    modal = document.createElement("div");
+    modal.id = "anti-macro-modal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,0.88);display:flex;align-items:center;justify-content:center;padding:20px;";
+    modal.innerHTML = `
+      <div style="max-width:380px;width:100%;background:#fff;border-radius:18px;padding:24px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.4);">
+        <div style="font-size:1.5rem;margin-bottom:6px;">🛡️ Xác minh người thật</div>
+        <p style="margin:0 0 14px;color:#475569;font-size:0.95rem;">
+          Để chống Macro / Auto, hãy bấm vào biểu tượng:<br/>
+          <strong style="font-size:1.15rem;color:#b91c1c;">${target.e} ${target.name}</strong>
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+          ${shuffled.map((ic) => `<button class="btn btn-outline macro-pick-btn" data-icon="${ic.e}" style="font-size:1.8rem;padding:14px;">${ic.e}</button>`).join("")}
+        </div>
+        <small style="display:block;margin-top:10px;color:#64748b;">⏱ Đồng hồ đang tạm dừng, không bị trừ giây.</small>
+      </div>`;
+    document.body.appendChild(modal);
+
+    modal.querySelectorAll(".macro-pick-btn").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        if (ev && ev.isTrusted === false) {
+          modal.remove();
+          macroCheckPending = false;
+          session.botFlagged = true;
+          session.score = 0;
+          applyToolBan();
+          finishMcqSession();
+          return;
+        }
+        if (btn.dataset.icon === target.e) {
+          modal.remove();
+          macroCheckPending = false;
+          if (session.mode === "speed" && !session.timerId && session.timeLeft > 0) {
+            session.timerId = setInterval(() => {
+              session.timeLeft--;
+              $("#quiz-timer").textContent = `⏱ ${Math.max(0, session.timeLeft)}s`;
+              if (session.timeLeft <= 0) finishMcqSession();
+            }, 1000);
+          }
+          if (onPass) onPass();
+        } else {
+          wrongTries++;
+          btn.disabled = true;
+          btn.style.opacity = "0.35";
+          if (wrongTries >= 2) {
+            modal.remove();
+            macroCheckPending = false;
+            session.botFlagged = true;
+            session.score = 0;
+            applyToolBan();
+            showCheatToast(`🚫 Trả lời sai xác minh chống Macro! Hủy điểm & Khóa Cấp ${state.banLevel || 1}.`);
+            finishMcqSession();
+          }
+        }
+      });
+    });
+  }
 
   function showCheatToast(msg) {
     const old = document.querySelector(".cheat-toast");
@@ -820,6 +898,9 @@
     }
     cheatWarnings = 0;
     lastAnswerAt = 0;
+    clickCoords = [];
+    answerIntervals = [];
+    macroCheckPending = false;
     shieldActive = false;
     session = {
       mode,
@@ -916,7 +997,7 @@
   }
 
   function handleMcqAnswer(chosenIdx, ev) {
-    if (session.answered) return;
+    if (session.answered || macroCheckPending) return;
     if (ev && ev.isTrusted === false) {
       session.botFlagged = true;
       session.score = 0;
@@ -927,6 +1008,38 @@
     }
     const now = Date.now();
     if (now - lastAnswerAt < 450) return; // Chống auto-clicker / spam
+    if (lastAnswerAt > 0) {
+      answerIntervals.push(now - lastAnswerAt);
+      if (answerIntervals.length > 15) answerIntervals.shift();
+      if (session.mode === "speed" && answerIntervals.length >= 15) {
+        const mean = answerIntervals.reduce((a, b) => a + b, 0) / answerIntervals.length;
+        const variance = answerIntervals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / answerIntervals.length;
+        if (Math.sqrt(variance) < 30) {
+          session.botFlagged = true;
+          session.score = 0;
+          applyToolBan();
+          showCheatToast(`🚫 Phát hiện nhịp bấm Macro đều như robot! Hủy điểm & Khóa Cấp ${state.banLevel || 1}.`);
+          finishMcqSession();
+          return;
+        }
+      }
+    }
+    if (ev && typeof ev.clientX === "number" && (ev.clientX > 0 || ev.clientY > 0)) {
+      clickCoords.push({ x: ev.clientX, y: ev.clientY });
+      if (clickCoords.length > 12) clickCoords.shift();
+      if (session.mode === "speed" && clickCoords.length >= 12) {
+        const base = clickCoords[0];
+        const sameCount = clickCoords.filter((p) => Math.abs(p.x - base.x) <= 2 && Math.abs(p.y - base.y) <= 2).length;
+        if (sameCount >= 10) {
+          session.botFlagged = true;
+          session.score = 0;
+          applyToolBan();
+          showCheatToast(`🚫 Phát hiện Macro click cố định 1 tọa độ! Hủy điểm & Khóa Cấp ${state.banLevel || 1}.`);
+          finishMcqSession();
+          return;
+        }
+      }
+    }
     lastAnswerAt = now;
     session.answered = true;
 
@@ -992,7 +1105,11 @@
       setTimeout(() => {
         if (session.timeLeft > 0) {
           session.index++;
-          renderMcqQuestion();
+          if (session.reviewLog.length > 0 && session.reviewLog.length % 40 === 0) {
+            triggerAntiMacroCheck(() => renderMcqQuestion());
+          } else {
+            renderMcqQuestion();
+          }
         }
       }, 650);
     } else if (session.mode === "survival" && session.hearts <= 0) {

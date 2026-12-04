@@ -39,7 +39,7 @@
       return false;
     }
     const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
-    if (r.name === "Nguyễn Duy Quang" && pts >= 100000) return false;
+    if (r.name === "Nguyễn Duy Quang" && pts >= 50000) return false;
     return true;
   }
 
