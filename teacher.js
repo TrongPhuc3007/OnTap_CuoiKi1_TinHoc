@@ -1,6 +1,7 @@
 (function () {
   const STORAGE_KEY = "tinHocReview_v1";
-  const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
+  const OLD_SHEET_URL = "https://script.google.com/macros/s/AKfycbyQydCB_8UpxBYprx72bfdzGD7XUP2sItJZyOM9JcxZFGVrrhONexrO8rbb8Z59xP5vLQ/exec";
+  const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbzUNNrTY6qMDShBbiofcIoSqBYdyCeyl71Pi2V8LQY9TqGkmQCBBPE7Yu4vpMkFXASD6A/exec";
   const EVENT_START_MS = new Date("2026-12-03T00:00:00+07:00").getTime();
   const BAN_START_MS = new Date("2026-12-03T22:38:00+07:00").getTime();
   const $ = (sel) => document.querySelector(sel);
@@ -115,6 +116,7 @@
     ...loadState()
   };
   if (state.teacherPass) delete state.teacherPass;
+  if (state.sheetUrl === OLD_SHEET_URL) state.sheetUrl = DEFAULT_SHEET_URL;
 
   function saveState() {
     try {
