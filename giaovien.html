@@ -276,6 +276,9 @@ function doPost(e) {
       var aBans = JSON.parse(props.getProperty("ADMIN_BANS_JSON") || "{}");
       delete aBans[data.key];
       props.setProperty("ADMIN_BANS_JSON", JSON.stringify(aBans));
+      var autoBans = JSON.parse(props.getProperty("AUTO_BANS_JSON") || "{}");
+      delete autoBans[data.key];
+      props.setProperty("AUTO_BANS_JSON", JSON.stringify(autoBans));
       return ContentService.createTextOutput("OK");
     }
     if (data.action === "banStudent" &amp;&amp; data.key) {
@@ -330,6 +333,17 @@ function doPost(e) {
       data.score,
       data.accuracy + "%"
     ]);
+    if (String(data.mode).indexOf("Tool/Auto-click") !== -1) {
+      var abProps = PropertiesService.getScriptProperties();
+      var abMap = JSON.parse(abProps.getProperty("AUTO_BANS_JSON") || "{}");
+      var bKey = data.name + "__" + data.className;
+      var prev = abMap[bKey] || { count: 0, until: 0 };
+      var cnt = Number(prev.count || 0) + 1;
+      var durs = [300000, 1800000, 86400000, 31536000000];
+      var dur = durs[Math.min(3, cnt - 1)];
+      abMap[bKey] = { count: cnt, until: Date.now() + dur };
+      abProps.setProperty("AUTO_BANS_JSON", JSON.stringify(abMap));
+    }
     CacheService.getScriptCache().remove("logs_v1");
     return ContentService.createTextOutput("OK");
   } finally {
@@ -349,6 +363,12 @@ function doGet(e) {
       if (rawABans[k] &amp;&amp; Number(rawABans[k].until || 0) &gt; nowMs) cleanABans[k] = rawABans[k];
     });
     m.adminBans = cleanABans;
+    var rawAuto = JSON.parse(props.getProperty("AUTO_BANS_JSON") || "{}");
+    var cleanAuto = {};
+    Object.keys(rawAuto).forEach(function (k) {
+      if (rawAuto[k] &amp;&amp; Number(rawAuto[k].until || 0) &gt; nowMs) cleanAuto[k] = rawAuto[k];
+    });
+    m.autoBans = cleanAuto;
     return ContentService.createTextOutput(JSON.stringify(m)).setMimeType(ContentService.MimeType.JSON);
   }
   var cache = CacheService.getScriptCache();
