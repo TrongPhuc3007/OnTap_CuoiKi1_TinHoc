@@ -62,7 +62,7 @@
     }
   }
 
-  const DEFAULT_TEACHER_HASH = "fb391f678b783b0482a116ddfce109ebcaf20ee6655ee7be5fa355659de32bb3";
+  const DEFAULT_TEACHER_HASH = "04fba203997f0b18e06fa5c903fcc13025e03c4446dc9044d706f14ab0aab9b7";
 
   function sha256(ascii) {
     function rightRotate(v, amount) { return (v >>> amount) | (v << (32 - amount)); }
@@ -116,6 +116,9 @@
     ...loadState()
   };
   if (state.teacherPass) delete state.teacherPass;
+  if (state.teacherPassHash === "fb391f678b783b0482a116ddfce109ebcaf20ee6655ee7be5fa355659de32bb3") {
+    state.teacherPassHash = DEFAULT_TEACHER_HASH;
+  }
   if (state.sheetUrl === OLD_SHEET_URL) state.sheetUrl = DEFAULT_SHEET_URL;
 
   function saveState() {
