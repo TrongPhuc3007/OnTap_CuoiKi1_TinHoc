@@ -139,10 +139,47 @@
 
   let maintEnabled = false;
   let unbansMap = {};
+  let adminBansMap = {};
+  const BAN_DURATIONS_MS = [5 * 60 * 1000, 30 * 60 * 1000, 24 * 60 * 60 * 1000, 365 * 24 * 60 * 60 * 1000];
+
+  function initManualBanPicker() {
+    const clsSel = $("#ban-pick-class");
+    const stuSel = $("#ban-pick-student");
+    if (!clsSel || !stuSel) return;
+    const rosters = window.CLASS_ROSTERS || {};
+    if (!clsSel.options.length) {
+      Object.keys(rosters).forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = `Lớp ${c}`;
+        clsSel.appendChild(opt);
+      });
+      const fillStudents = () => {
+        const cls = clsSel.value;
+        stuSel.innerHTML = (rosters[cls]?.students || [])
+          .map((s) => `<option value="${escapeHtml(s.name)}__${escapeHtml(cls)}">${escapeHtml(s.name)}</option>`)
+          .join("");
+      };
+      clsSel.addEventListener("change", fillStudents);
+      fillStudents();
+    }
+  }
+
+  function formatBanRemaining(untilMs) {
+    const diff = Math.max(0, untilMs - Date.now());
+    const hrs = Math.floor(diff / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    if (hrs >= 48) return "Vĩnh viễn mùa giải";
+    if (hrs > 0) return `còn ${hrs}g ${mins}p`;
+    return `còn ${mins}p ${secs}s`;
+  }
 
   function renderBanList() {
+    initManualBanPicker();
     const box = $("#teacher-bans-list");
     if (!box) return;
+    const now = Date.now();
     const agg = {};
     state.logs.forEach((l) => {
       if (!String(l.mode).includes("Tool/Auto-click")) return;
@@ -150,28 +187,48 @@
       const minMs = Math.max(BAN_START_MS, Number(unbansMap[key] || 0));
       const tMs = parseSheetTimeMs(l.time);
       if (tMs < minMs) return;
-      if (!agg[key]) agg[key] = { key, name: l.name, className: l.className, count: 0, lastTime: l.time };
+      if (!agg[key]) agg[key] = { key, name: l.name, className: l.className, count: 0, lastTime: l.time, lastMs: 0 };
       agg[key].count++;
+      if (tMs > agg[key].lastMs) {
+        agg[key].lastMs = tMs;
+        agg[key].lastTime = l.time;
+      }
     });
-    const list = Object.values(agg).sort((a, b) => b.count - a.count);
+    Object.keys(adminBansMap).forEach((key) => {
+      const ab = adminBansMap[key];
+      if (!ab || Number(ab.until || 0) <= now) return;
+      const parts = key.split("__");
+      if (!agg[key]) agg[key] = { key, name: parts[0] || key, className: parts[1] || "", count: 0, lastTime: "Admin khóa", lastMs: now };
+      agg[key].adminUntil = Number(ab.until);
+    });
+
+    const list = Object.values(agg).map((x) => {
+      const autoUntil = x.count > 0 ? x.lastMs + BAN_DURATIONS_MS[Math.min(3, x.count - 1)] : 0;
+      x.until = Math.max(autoUntil, x.adminUntil || 0);
+      return x;
+    }).filter((x) => x.until > now).sort((a, b) => b.until - a.until);
+
     if (!list.length) {
-      box.innerHTML = `<span style="color:#15803d;">🟢 Hiện chưa có học sinh nào bị khóa Tool (tính từ 22:38 03/12/2026).</span>`;
+      box.innerHTML = `<span style="color:#15803d;">🟢 Hiện không có học sinh nào đang bị khóa (hệ thống tự gỡ ban khi hết giờ).</span>`;
       return;
     }
-    const levelLabel = (c) => c >= 4 ? "Cấp 4+ (Vĩnh viễn)" : c === 3 ? "Cấp 3 (24 giờ)" : c === 2 ? "Cấp 2 (30 phút)" : "Cấp 1 (5 phút)";
+    const levelLabel = (x) => x.adminUntil && (!x.count || x.adminUntil > x.lastMs + BAN_DURATIONS_MS[Math.min(3, x.count - 1)])
+      ? "Admin tự ban"
+      : (x.count >= 4 ? "Cấp 4+ (Vĩnh viễn)" : x.count === 3 ? "Cấp 3 (24g)" : x.count === 2 ? "Cấp 2 (30p)" : "Cấp 1 (5p)");
     box.innerHTML = list.map((x) => `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin-bottom:6px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; flex-wrap:wrap;">
-        <span>🚨 <strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.className)}) — <strong>${levelLabel(x.count)}</strong> (${x.count} lần • gần nhất: ${escapeHtml(x.lastTime)})</span>
+        <span>🚨 <strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.className)}) — <strong>${levelLabel(x)}</strong> (${formatBanRemaining(x.until)} • ${escapeHtml(x.lastTime)})</span>
         <button class="btn btn-success btn-sm btn-unban-student" data-key="${escapeHtml(x.key)}">🔓 Gỡ Ban</button>
       </div>
     `).join("");
     box.querySelectorAll(".btn-unban-student").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.key;
-        if (!confirm(`Xác nhận GỠ BAN cho ${key.replace("__", " (")} )?`)) return;
+        if (!confirm(`Xác nhận GỠ BAN cho ${key.replace("__", " (")})?`)) return;
         const url = getSheetUrl();
         if (!url) return;
         unbansMap[key] = Date.now();
+        delete adminBansMap[key];
         renderBanList();
         fetch(url, {
           method: "POST",
@@ -179,7 +236,7 @@
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({ action: "unbanStudent", key })
         }).then(() => {
-          alert("🔓 Đã gửi lệnh Gỡ Ban! Học sinh sẽ được mở khóa trong vòng tối đa 30 giây.");
+          alert("🔓 Đã gửi lệnh Gỡ Ban! Học sinh sẽ được mở khóa trong vòng tối đa 10 giây.");
         }).catch(() => {
           alert("⚠️ Lỗi kết nối khi gửi lệnh Gỡ Ban!");
         });
@@ -212,6 +269,7 @@
           if (st && !Array.isArray(st) && typeof st.maintenance === "boolean") {
             maintEnabled = st.maintenance;
             unbansMap = st.unbans || {};
+            adminBansMap = st.adminBans || {};
             if (st.message && $("#inp-maint-msg")) $("#inp-maint-msg").value = st.message;
             renderMaintUI();
             renderBanList();
@@ -559,6 +617,31 @@
   });
 
   $("#btn-sync-now")?.addEventListener("click", fetchCloudLogs);
+
+  $("#btn-manual-ban")?.addEventListener("click", () => {
+    const key = $("#ban-pick-student")?.value;
+    const durationMs = Number($("#ban-pick-duration")?.value || 300000);
+    if (!key) return;
+    if (!confirm(`Xác nhận KHÓA Đấu Trường Tốc Độ đối với ${key.replace("__", " (")})?`)) return;
+    const url = getSheetUrl();
+    if (!url) return;
+    adminBansMap[key] = { until: Date.now() + durationMs, reason: "Admin khóa thủ công" };
+    renderBanList();
+    fetch(url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ action: "banStudent", key, durationMs })
+    }).then(() => {
+      alert("🚫 Đã gửi lệnh Tự Ban! Học sinh sẽ bị khóa trong tối đa 10 giây và tự gỡ khi hết hạn.");
+    }).catch(() => {
+      alert("⚠️ Lỗi kết nối khi gửi lệnh Ban!");
+    });
+  });
+
+  setInterval(() => {
+    if ($("#tv-dashboard")?.classList.contains("active")) renderBanList();
+  }, 10000);
 
   $("#btn-toggle-maint")?.addEventListener("click", () => {
     const next = !maintEnabled;

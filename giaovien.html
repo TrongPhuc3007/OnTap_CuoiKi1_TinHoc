@@ -87,8 +87,19 @@
 
       <div class="setup-card" style="margin-bottom:16px;">
         <div class="section-header-row" style="flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <strong>🚫 Quản lý Khóa Tool / Gỡ Ban (từ 22:38 03/12/2026)</strong>
-          <small class="muted">Chỉ tính vi phạm Tool/Auto-click từ thời điểm cập nhật; Admin/GV có quyền gỡ khóa tại đây.</small>
+          <strong>🚫 Quản lý Khóa Tool / Tự Ban &amp; Tự Gỡ Ban</strong>
+          <small class="muted">Tự động gỡ ban khi hết thời hạn • Admin có thể tự ban hoặc gỡ ban sớm.</small>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <select id="ban-pick-class" class="filter-select"></select>
+          <select id="ban-pick-student" class="filter-select" style="min-width:180px;"></select>
+          <select id="ban-pick-duration" class="filter-select">
+            <option value="300000">Khóa 5 phút</option>
+            <option value="1800000">Khóa 30 phút</option>
+            <option value="86400000">Khóa 24 giờ</option>
+            <option value="31536000000">Khóa vĩnh viễn mùa giải</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="btn-manual-ban" style="border-color:#dc2626; color:#dc2626;">🚫 Tự Ban HS</button>
         </div>
         <div id="teacher-bans-list" class="muted">Đang tải danh sách...</div>
       </div>
@@ -262,6 +273,16 @@ function doPost(e) {
       var unbans = JSON.parse(props.getProperty("UNBANS_JSON") || "{}");
       unbans[data.key] = Date.now();
       props.setProperty("UNBANS_JSON", JSON.stringify(unbans));
+      var aBans = JSON.parse(props.getProperty("ADMIN_BANS_JSON") || "{}");
+      delete aBans[data.key];
+      props.setProperty("ADMIN_BANS_JSON", JSON.stringify(aBans));
+      return ContentService.createTextOutput("OK");
+    }
+    if (data.action === "banStudent" &amp;&amp; data.key) {
+      var bProps = PropertiesService.getScriptProperties();
+      var aBans2 = JSON.parse(bProps.getProperty("ADMIN_BANS_JSON") || "{}");
+      aBans2[data.key] = { until: Date.now() + Number(data.durationMs || 300000), reason: data.reason || "Admin khóa thủ công" };
+      bProps.setProperty("ADMIN_BANS_JSON", JSON.stringify(aBans2));
       return ContentService.createTextOutput("OK");
     }
     var maintObj = JSON.parse(PropertiesService.getScriptProperties().getProperty("MAINT_JSON") || '{"maintenance":false}');
@@ -321,6 +342,13 @@ function doGet(e) {
     var props = PropertiesService.getScriptProperties();
     var m = JSON.parse(props.getProperty("MAINT_JSON") || '{"maintenance":false,"message":""}');
     m.unbans = JSON.parse(props.getProperty("UNBANS_JSON") || "{}");
+    var rawABans = JSON.parse(props.getProperty("ADMIN_BANS_JSON") || "{}");
+    var cleanABans = {};
+    var nowMs = Date.now();
+    Object.keys(rawABans).forEach(function (k) {
+      if (rawABans[k] &amp;&amp; Number(rawABans[k].until || 0) &gt; nowMs) cleanABans[k] = rawABans[k];
+    });
+    m.adminBans = cleanABans;
     return ContentService.createTextOutput(JSON.stringify(m)).setMimeType(ContentService.MimeType.JSON);
   }
   var cache = CacheService.getScriptCache();
@@ -368,6 +396,6 @@ function doGet(e) {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261204_2"></script>
+  <script src="teacher.js?v=20261204_3"></script>
 </body>
 </html>
