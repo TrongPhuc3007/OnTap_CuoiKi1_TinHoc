@@ -548,14 +548,21 @@
       const minBanMs = Math.max(BAN_START_MS, myUnbanAt);
       let sheetBotCount = 0;
       let latestBotMs = 0;
+      let sheetXpEst = 0;
       rows.forEach((r) => {
         if (!isValidSheetRow(r)) return;
         if (!isCurrentSeasonRow(r.time)) return;
-        if (state.user.name && `${r.name} (${r.className})` === myBanKey && String(r.mode).includes("Tool/Auto-click")) {
-          const tMs = parseSheetTimeMs(r.time);
-          if (tMs >= minBanMs) {
-            sheetBotCount++;
-            if (tMs > latestBotMs) latestBotMs = tMs;
+        if (state.user.name && `${r.name} (${r.className})` === myBanKey) {
+          if (String(r.mode).includes("Tool/Auto-click")) {
+            const tMs = parseSheetTimeMs(r.time);
+            if (tMs >= minBanMs) {
+              sheetBotCount++;
+              if (tMs > latestBotMs) latestBotMs = tMs;
+            }
+          } else {
+            const rPts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
+            const rAcc = parseInt(r.accuracy, 10) || 0;
+            if (rPts > 0) sheetXpEst += Math.max(30, Math.round(rPts * 0.5)) + (rAcc >= 80 ? 30 : 0);
           }
         }
         if (!String(r.mode).startsWith("Tốc độ ")) return;
@@ -590,6 +597,10 @@
           state.banLevel = sheetBotCount;
           state.lastBanAt = Math.max(state.lastBanAt || 0, latestBotMs || Date.now());
           state.banUntil = computeBanUntil(state.banLevel, state.lastBanAt);
+        }
+        if (sheetXpEst > (state.xp || 0)) {
+          state.xp = sheetXpEst;
+          updateTopbarStats();
         }
         saveState();
       }
