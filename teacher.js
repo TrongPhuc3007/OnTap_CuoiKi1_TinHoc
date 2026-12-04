@@ -360,7 +360,7 @@
 
     const tbody = $("#teacher-logs-body");
     if (!shown.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Không có dữ liệu phù hợp.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;">Không có dữ liệu phù hợp.</td></tr>`;
     } else {
       tbody.innerHTML = shown.map((l) => {
         const isCheating = String(l.mode).includes("⚠️");
@@ -372,6 +372,7 @@
           <td>${isCheating ? `<span style="color:#dc2626; font-weight:700;">🚨 ${escapeHtml(l.mode)}</span>` : escapeHtml(l.mode)}</td>
           <td><strong>${escapeHtml(String(l.score))}</strong></td>
           <td>${l.accuracy}%</td>
+          <td><small>${l.avgSec ? escapeHtml(String(l.avgSec)) : "-"}</small></td>
           <td><small>${escapeHtml(l.time)}</small></td>
         </tr>`;
       }).join("");

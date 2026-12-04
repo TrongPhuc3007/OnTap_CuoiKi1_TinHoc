@@ -207,6 +207,7 @@
                   <th>Chế độ</th>
                   <th>Điểm</th>
                   <th>Đúng</th>
+                  <th>TB/câu</th>
                   <th>Thời gian</th>
                 </tr>
               </thead>
@@ -331,7 +332,8 @@ function doPost(e) {
       "Tin " + data.grade,
       data.mode,
       data.score,
-      data.accuracy + "%"
+      data.accuracy + "%",
+      data.avgSec ? (data.avgSec + "s/câu") : ""
     ]);
     if (String(data.mode).indexOf("Tool/Auto-click") !== -1) {
       var abProps = PropertiesService.getScriptProperties();
@@ -391,7 +393,8 @@ function doGet(e) {
       grade: String(rows[i][3]).replace("Tin ", ""),
       mode: rows[i][4],
       score: rows[i][5],
-      accuracy: acc
+      accuracy: acc,
+      avgSec: rows[i][7] || ""
     });
   }
   var json = JSON.stringify(list.reverse());
@@ -416,6 +419,6 @@ function doGet(e) {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261204_3"></script>
+  <script src="teacher.js?v=20261204_4"></script>
 </body>
 </html>
