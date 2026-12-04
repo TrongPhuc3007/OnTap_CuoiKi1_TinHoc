@@ -265,7 +265,8 @@ function doPost(e) {
       return ContentService.createTextOutput("OK");
     }
     var maintObj = JSON.parse(PropertiesService.getScriptProperties().getProperty("MAINT_JSON") || '{"maintenance":false}');
-    if (maintObj.maintenance) {
+    var vnHour = new Date(Date.now() + 7 * 3600000).getUTCHours();
+    if (maintObj.maintenance || vnHour === 0) {
       return ContentService.createTextOutput("SERVER_MAINTENANCE");
     }
     if (!data.name || data.name === "Khách" || !data.className || !isValidMode(data.mode)) {

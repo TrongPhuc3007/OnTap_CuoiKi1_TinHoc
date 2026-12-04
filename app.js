@@ -2020,7 +2020,30 @@
     let adminBypass = state.user.username === "ADMIN";
     let remoteMaint = false;
     let remoteMsg = "";
-    const APP_VERSION = "20261204_5";
+    const APP_VERSION = "20261204_6";
+
+    function getVnClock() {
+      const d = new Date(Date.now() + 7 * 3600000);
+      return { h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds() };
+    }
+
+    function updatePreMaintBanner(vn) {
+      let banner = document.getElementById("daily-maint-warning-banner");
+      if (vn.h === 23 && !remoteMaint && !adminBypass) {
+        const remSec = (59 - vn.m) * 60 + (60 - vn.s);
+        const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+        const ss = String(remSec % 60).padStart(2, "0");
+        if (!banner) {
+          banner = document.createElement("div");
+          banner.id = "daily-maint-warning-banner";
+          banner.style.cssText = "background:linear-gradient(90deg,#991b1b,#dc2626);color:#fff;text-align:center;padding:8px 14px;font-size:0.9rem;font-weight:600;position:sticky;top:0;z-index:9990;box-shadow:0 4px 12px rgba(0,0,0,0.2);";
+          document.body.prepend(banner);
+        }
+        banner.textContent = `⏰ Thông báo: Hệ thống sẽ bảo trì định kỳ từ 00h00 – 01h00 (còn ${mm}:${ss}). Hãy bấm 🏁 Kết điểm trước 00h00!`;
+      } else if (banner) {
+        banner.remove();
+      }
+    }
 
     function showUpdateBanner() {
       if (document.getElementById("update-reload-banner")) return;
@@ -2034,7 +2057,12 @@
 
     function updateGate() {
       const now = Date.now();
-      if ((now >= EVENT_START_MS && !remoteMaint) || adminBypass) {
+      const vn = getVnClock();
+      const isDailyMaint = vn.h === 0;
+      const effectiveMaint = remoteMaint || isDailyMaint;
+      updatePreMaintBanner(vn);
+
+      if ((now >= EVENT_START_MS && !effectiveMaint) || adminBypass) {
         isMaintenanceActive = false;
         overlay.style.display = "none";
         return;
@@ -2048,10 +2076,17 @@
         saveState();
         showView("login");
       }
-      isMaintenanceActive = remoteMaint && !adminBypass;
+      isMaintenanceActive = effectiveMaint && !adminBypass;
       overlay.style.display = "flex";
       if (remoteMaint) {
         cdEl.textContent = remoteMsg || "🛠️ Hệ thống đang bảo trì tạm thời!";
+        return;
+      }
+      if (isDailyMaint) {
+        const remSec = (59 - vn.m) * 60 + (60 - vn.s);
+        const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+        const ss = String(remSec % 60).padStart(2, "0");
+        cdEl.textContent = `🛠️ Bảo trì định kỳ hằng ngày (00h00 – 01h00) • Mở lại sau: ${mm}:${ss}`;
         return;
       }
       const diff = EVENT_START_MS - now;
