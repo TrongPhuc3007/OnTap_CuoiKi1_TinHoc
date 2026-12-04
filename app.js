@@ -2020,6 +2020,17 @@
     let adminBypass = state.user.username === "ADMIN";
     let remoteMaint = false;
     let remoteMsg = "";
+    const APP_VERSION = "20261204_5";
+
+    function showUpdateBanner() {
+      if (document.getElementById("update-reload-banner")) return;
+      const bar = document.createElement("div");
+      bar.id = "update-reload-banner";
+      bar.style.cssText = "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99997;background:#1e293b;color:#fff;padding:12px 18px;border-radius:14px;border:2px solid #facc15;box-shadow:0 12px 32px rgba(0,0,0,0.35);display:flex;align-items:center;gap:12px;max-width:92vw;flex-wrap:wrap;justify-content:center;";
+      bar.innerHTML = `<span style="font-size:0.92rem;">🔔 <strong>Đã có bản cập nhật bảo mật mới!</strong> Hãy tải lại trang để điểm được ghi nhận.</span><button id="btn-force-reload-now" class="btn btn-primary btn-sm">🔄 Tải lại ngay</button>`;
+      document.body.appendChild(bar);
+      document.getElementById("btn-force-reload-now")?.addEventListener("click", () => window.location.reload());
+    }
 
     function updateGate() {
       const now = Date.now();
@@ -2059,6 +2070,9 @@
           const st = await res.json();
           fileMaint = Boolean(st && st.maintenance);
           fileMsg = (st && st.message) || "";
+          if (st && st.minVersion && st.minVersion !== APP_VERSION) {
+            showUpdateBanner();
+          }
         }
       } catch {}
 
