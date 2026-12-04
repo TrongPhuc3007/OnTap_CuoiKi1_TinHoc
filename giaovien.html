@@ -281,6 +281,8 @@ function doPost(e) {
     if (String(data.mode).indexOf("Tốc độ ") === 0) {
       var pts = parseInt(String(data.score).replace(/[^\d]/g, ""), 10) || 0;
       if (pts &gt; (durSec + 5) * 40) {
+        sheet.appendRow([new Date().toLocaleString("vi-VN"), data.name, data.className, "Tin " + data.grade, "Tốc độ 30s (⚠️ Nghi vấn Tool/Auto-click)", "0đ", "0%"]);
+        CacheService.getScriptCache().remove("logs_v1");
         return ContentService.createTextOutput("REJECTED_PHYSICS");
       }
       var props = PropertiesService.getScriptProperties();
@@ -288,6 +290,8 @@ function doPost(e) {
       var sKey = data.name + "__" + data.className;
       var lastAt = Number(speedMap[sKey] || 0);
       if (pts &gt;= 1000 &amp;&amp; lastAt &gt; 0 &amp;&amp; (Date.now() - lastAt) &lt; durSec * 700) {
+        sheet.appendRow([new Date().toLocaleString("vi-VN"), data.name, data.className, "Tin " + data.grade, "Tốc độ 30s (⚠️ Nghi vấn Tool/Auto-click)", "0đ", "0%"]);
+        CacheService.getScriptCache().remove("logs_v1");
         return ContentService.createTextOutput("REJECTED_RATE");
       }
       speedMap[sKey] = Date.now();
