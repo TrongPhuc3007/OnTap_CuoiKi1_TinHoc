@@ -271,10 +271,26 @@ function doPost(e) {
     if (!data.name || data.name === "Khách" || !data.className || !isValidMode(data.mode)) {
       return ContentService.createTextOutput("REJECTED_INVALID");
     }
-    var rawSig = "TINHOC_MDC_2026|" + data.name + "|" + data.className + "|" + data.mode + "|" + data.score + "|" + data.accuracy + "|" + data.ts;
+    var durSec = Number(data.durSec || 0);
+    var rawSig = "MDC#2026@TinHoc!V2|" + data.name + "|" + data.className + "|" + data.mode + "|" + data.score + "|" + data.accuracy + "|" + data.ts + "|" + durSec;
     var expectedSig = sha256Hex(rawSig);
-    if (!data.sig || data.sig !== expectedSig || Math.abs(Date.now() - Number(data.ts || 0)) &gt; 600000) {
+    if (!data.sig || data.sig !== expectedSig || durSec &lt; 1 || Math.abs(Date.now() - Number(data.ts || 0)) &gt; 600000) {
       return ContentService.createTextOutput("REJECTED_SIG");
+    }
+    if (String(data.mode).indexOf("Tốc độ ") === 0) {
+      var pts = parseInt(String(data.score).replace(/[^\d]/g, ""), 10) || 0;
+      if (pts &gt; (durSec + 5) * 40) {
+        return ContentService.createTextOutput("REJECTED_PHYSICS");
+      }
+      var props = PropertiesService.getScriptProperties();
+      var speedMap = JSON.parse(props.getProperty("LAST_SPEED_JSON") || "{}");
+      var sKey = data.name + "__" + data.className;
+      var lastAt = Number(speedMap[sKey] || 0);
+      if (pts &gt;= 1000 &amp;&amp; lastAt &gt; 0 &amp;&amp; (Date.now() - lastAt) &lt; durSec * 700) {
+        return ContentService.createTextOutput("REJECTED_RATE");
+      }
+      speedMap[sKey] = Date.now();
+      props.setProperty("LAST_SPEED_JSON", JSON.stringify(speedMap));
     }
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(["Thời gian", "Họ và tên", "Lớp", "Khối", "Chế độ", "Điểm", "Tỷ lệ đúng"]);

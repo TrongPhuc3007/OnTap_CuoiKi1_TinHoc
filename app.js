@@ -277,6 +277,9 @@
       clearInterval(examSession.timerId);
       examSession.timerId = null;
     }
+    const mModal = document.getElementById("anti-macro-modal");
+    if (mModal) mModal.remove();
+    macroCheckPending = false;
   }
 
   function getRank(xp) {
@@ -2375,6 +2378,10 @@
   function recordResultLog(mode, score, accuracy) {
     if (state.user.username === "ADMIN" || !state.user.name || isMaintenanceActive) return; // Tài khoản quan sát, chưa đăng nhập hoặc đang bảo trì không ghi lên Sheet
     const ts = Date.now();
+    const durSec = String(mode).startsWith("Tốc độ ") && session.startedAt
+      ? Math.max(1, Math.round((ts - session.startedAt) / 1000))
+      : 10;
+    const salt = [77,68,67,35,50,48,50,54,64,84,105,110,72,111,99,33,86,50].map((c) => String.fromCharCode(c)).join("");
     const entry = {
       name: state.user.name || "Khách",
       className: state.user.className || "-",
@@ -2384,7 +2391,8 @@
       accuracy,
       time: new Date().toLocaleString("vi-VN"),
       ts,
-      sig: sha256(`TINHOC_MDC_2026|${state.user.name || "Khách"}|${state.user.className || "-"}|${mode}|${score}|${accuracy}|${ts}`)
+      durSec,
+      sig: sha256(`${salt}|${state.user.name || "Khách"}|${state.user.className || "-"}|${mode}|${score}|${accuracy}|${ts}|${durSec}`)
     };
     state.logs.unshift(entry);
     state.logs = state.logs.slice(0, 200);
