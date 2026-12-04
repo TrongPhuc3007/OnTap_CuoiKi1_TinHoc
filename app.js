@@ -67,7 +67,6 @@
     powerups: { fifty: 0, freeze: 0, shield: 0 },
     daily: { date: "", practice: false, speed: false, claimedPractice: false, claimedSpeed: false },
     user: { name: "", className: "" },
-    teacherPass: "banhbao23032004",
     teacherAuthed: false,
     sheetUrl: DEFAULT_SHEET_URL,
     logs: []
