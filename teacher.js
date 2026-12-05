@@ -249,6 +249,71 @@
     });
   }
 
+  function renderSuspectsList() {
+    const box = $("#teacher-suspects-list");
+    if (!box) return;
+    const sus = {};
+    state.logs.forEach((l) => {
+      if (!isCurrentSeasonRow(l.time)) return;
+      const key = `${l.name}__${l.className}`;
+      if (!sus[key]) sus[key] = { key, name: l.name, className: l.className, toolHits: 0, tabHits: 0, maxScore: 0, fastHigh: false, reasons: new Set() };
+      const item = sus[key];
+      const m = String(l.mode || "");
+      const pts = parseLogScore(l.score);
+      const sec = parseFloat(String(l.avgSec || "").replace(/[^\d.]/g, "")) || 0;
+      if (m.includes("Tool/Auto-click")) {
+        item.toolHits++;
+        item.reasons.add(`🚨 Bị bắt Tool/Auto-click (${item.toolHits} lần)`);
+      }
+      if (m.includes("Rời tab")) {
+        item.tabHits++;
+      }
+      if (m.startsWith("Tốc độ ") && pts > item.maxScore) item.maxScore = pts;
+      if (m.startsWith("Tốc độ ") && pts >= 5000 && sec > 0 && sec < 1.3) {
+        item.fastHigh = true;
+        item.reasons.add(`⚡ Tốc độ siêu nhanh (${sec}s/câu với ${pts.toLocaleString("vi-VN")}đ)`);
+      }
+      if (m.startsWith("Tốc độ ") && pts >= 120000) {
+        item.reasons.add(`🤖 Điểm 1 lượt cực lớn (${pts.toLocaleString("vi-VN")}đ — cần đối chiếu thực lực)`);
+      }
+    });
+    const flagged = Object.values(sus).filter((x) => {
+      if (x.tabHits >= 6) x.reasons.add(`🔁 Rời tab quá nhiều (${x.tabHits} lượt)`);
+      return x.reasons.size > 0;
+    }).sort((a, b) => (b.toolHits * 100 + b.reasons.size * 10 + b.maxScore / 10000) - (a.toolHits * 100 + a.reasons.size * 10 + a.maxScore / 10000));
+
+    if (!flagged.length) {
+      box.innerHTML = `<span style="color:#15803d;">🟢 Chưa phát hiện tài khoản nào có dấu hiệu nghi vấn bất thường.</span>`;
+      return;
+    }
+    box.innerHTML = flagged.map((x) => `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; margin-bottom:6px; background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; flex-wrap:wrap;">
+        <div>
+          <strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.className)}) — Kỷ lục: <strong>${x.maxScore.toLocaleString("vi-VN")}đ</strong><br/>
+          <small style="color:#9a3412;">${Array.from(x.reasons).map(escapeHtml).join(" • ")}</small>
+        </div>
+        <button class="btn btn-outline btn-sm btn-quick-ban-24h" data-key="${escapeHtml(x.key)}" style="border-color:#dc2626; color:#dc2626;">🚫 Ban 24g</button>
+      </div>
+    `).join("");
+    box.querySelectorAll(".btn-quick-ban-24h").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.key;
+        if (!confirm(`Khóa 24 giờ đối với ${key.replace("__", " (")})?`)) return;
+        const url = getSheetUrl();
+        if (!url) return;
+        const durationMs = 86400000;
+        adminBansMap[key] = { until: Date.now() + durationMs, reason: "Nghi vấn Tool/Bot" };
+        renderBanList();
+        fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "banStudent", key, durationMs })
+        }).then(() => alert("🚫 Đã gửi lệnh Ban 24 giờ!"));
+      });
+    });
+  }
+
   function renderMaintUI() {
     const badge = $("#maint-status-badge");
     const btn = $("#btn-toggle-maint");
@@ -392,6 +457,7 @@
     renderEventRanking();
     renderPreEventRanking();
     renderBanList();
+    renderSuspectsList();
   }
 
   function getPreEventList() {
