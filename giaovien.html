@@ -260,7 +260,7 @@
 }
 
 function isValidMode(m) {
-  var allowed = /^(Tốc độ 30s|Luyện tập|Ôn câu sai|Sinh tồn \(3 tim\)|Đúng\/Sai|Thi thử Cuối kì)( \(⚠️ Nghi vấn Tool\/Auto-click\))?( \(⚠️ Rời tab \d+ lần\))?$/;
+  var allowed = /^(Tốc độ 30s|Luyện tập|Ôn câu sai|Sinh tồn \(3 tim\)|Đúng\/Sai|Thi thử Cuối kì)( \(⚠️ Nghi vấn Tool\/Auto-click(?:: [^)]+)?\))?( \(⚠️ Rời tab \d+ lần\))?$/;
   return allowed.test(String(m || ""));
 }
 
@@ -427,6 +427,6 @@ function doGet(e) {
   </main>
 
   <script src="students.js?v=20261202_2"></script>
-  <script src="teacher.js?v=20261205_1"></script>
+  <script src="teacher.js?v=20261205_2"></script>
 </body>
 </html>

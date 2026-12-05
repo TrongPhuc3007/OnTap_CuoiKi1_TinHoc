@@ -36,7 +36,7 @@
   function isValidSheetRow(r) {
     if (!r || !isOfficialStudent(r.name, r.className)) return false;
     const m = String(r.mode || "");
-    if (!/^(Tốc độ (30s|60s)|Luyện tập|Ôn câu sai|Sinh tồn \(3 tim\)|Đúng\/Sai|Thi thử Cuối kì)( \(⚠️ Nghi vấn Tool\/Auto-click\))?( \(⚠️ Rời tab \d+ lần\))?$/.test(m)) {
+    if (!/^(Tốc độ (30s|60s)|Luyện tập|Ôn câu sai|Sinh tồn \(3 tim\)|Đúng\/Sai|Thi thử Cuối kì)( \(⚠️ Nghi vấn Tool\/Auto-click(?:: [^)]+)?\))?( \(⚠️ Rời tab \d+ lần\))?$/.test(m)) {
       return false;
     }
     const pts = parseInt(String(r.score).replace(/[^\d]/g, ""), 10) || 0;
@@ -263,7 +263,8 @@
       const sec = parseFloat(String(l.avgSec || "").replace(/[^\d.]/g, "")) || 0;
       if (m.includes("Tool/Auto-click")) {
         item.toolHits++;
-        item.reasons.add(`🚨 Bị bắt Tool/Auto-click (${item.toolHits} lần)`);
+        const rMatch = m.match(/Tool\/Auto-click:\s*([^)]+)/);
+        item.reasons.add(rMatch ? `🚨 ${rMatch[1]}` : `🚨 Bị bắt Tool/Auto-click (${item.toolHits} lần)`);
       }
       if (m.includes("Rời tab")) {
         item.tabHits++;
