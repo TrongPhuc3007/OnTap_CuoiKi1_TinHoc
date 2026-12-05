@@ -264,7 +264,7 @@
       if (m.includes("Tool/Auto-click")) {
         item.toolHits++;
         const rMatch = m.match(/Tool\/Auto-click:\s*([^)]+)/);
-        item.reasons.add(rMatch ? `🚨 ${rMatch[1]}` : `🚨 Bị bắt Tool/Auto-click (${item.toolHits} lần)`);
+        if (rMatch) item.reasons.add(`🚨 ${rMatch[1]}`);
       }
       if (m.includes("Rời tab")) {
         item.tabHits++;
@@ -279,6 +279,7 @@
       }
     });
     const flagged = Object.values(sus).filter((x) => {
+      if (x.toolHits > 0) x.reasons.add(`🚨 Bị bắt Tool/Auto-click (${x.toolHits} lần)`);
       if (x.tabHits >= 6) x.reasons.add(`🔁 Rời tab quá nhiều (${x.tabHits} lượt)`);
       return x.reasons.size > 0;
     }).sort((a, b) => (b.toolHits * 100 + b.reasons.size * 10 + b.maxScore / 10000) - (a.toolHits * 100 + a.reasons.size * 10 + a.maxScore / 10000));
